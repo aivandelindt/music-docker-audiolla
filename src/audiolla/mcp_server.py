@@ -457,7 +457,6 @@ def build_mcp_server(
             "the raw-base64 response mode was removed in v1.0.0"
         )
 
-
     @mcp.tool()
     async def crate_dig(
         file_path: str | None = None,
@@ -500,7 +499,7 @@ def build_mcp_server(
 
         zip_bytes = bundle_to_zip_bytes(bundle)
         artifacts = [{"name": a.name, "path": a.path} for a in bundle.artifacts]
-        meta = {
+        meta: dict[str, Any] = {
             "artifacts": artifacts,
             "folder_name": bundle.folder_name,
         }
@@ -519,7 +518,6 @@ def build_mcp_server(
         meta.update(emitted)
         meta["bundle_zip"] = emitted.get("path") or emitted.get("url")
         return meta
-
 
     @mcp.tool()
     async def master(

@@ -1464,7 +1464,6 @@ async def separate(req: AudioSeparateRequest) -> Response:
     )
 
 
-
 @app.post("/v1/audio/crate-dig")
 async def audio_crate_dig(req: AudioCrateDigRequest) -> Response:
     """Studio 3-stage crate-digging cascade (Vocalsplitter → Drumsplitter →

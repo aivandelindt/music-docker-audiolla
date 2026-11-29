@@ -65,7 +65,6 @@ def encode_wav_f32(
         raise ValueError("channels must be >= 1")
     if len(samples) % channels != 0:
         raise ValueError("sample count must be divisible by channels")
-    nframes = len(samples) // channels
     data = struct.pack(f"<{len(samples)}f", *samples)
     # fmt chunk: audio_format=3 (IEEE float), 32 bits
     fmt = struct.pack(

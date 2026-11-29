@@ -259,9 +259,9 @@ def write_bundle_to_staging(bundle: ArtifactBundle, output_path: str) -> Artifac
     files_mod.ensure_base(config.FILES_DIR)
     written_artifacts: list[ArtifactEntry] = []
     new_files: dict[str, bytes] = {}
-    for rel, data in bundle.files.items():
-        # Place under prefix/: if rel already starts with folder_name, nest under prefix.
-        member = f"{PurePosixPath(*prefix.parts)}/{rel}"
+    for member_rel, data in bundle.files.items():
+        # Place under prefix/: nest archive-relative paths under the prefix.
+        member = f"{PurePosixPath(*prefix.parts)}/{member_rel}"
         dest_rel = files_mod.sanitize_path(member)
         dest = files_mod.resolve_under(config.FILES_DIR, dest_rel)
         files_mod.write_atomic(dest, data)
@@ -269,8 +269,8 @@ def write_bundle_to_staging(bundle: ArtifactBundle, output_path: str) -> Artifac
         new_files[path_str] = data
         # Match artifact by trailing archive name.
         logical = next(
-            (a.name for a in bundle.artifacts if a.path == rel),
-            Path(rel).stem.lower().replace(" ", "_"),
+            (a.name for a in bundle.artifacts if a.path == member_rel),
+            Path(member_rel).stem.lower().replace(" ", "_"),
         )
         written_artifacts.append(ArtifactEntry(name=logical, path=path_str))
 
