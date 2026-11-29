@@ -7,6 +7,8 @@ docs / build / fixes only.
 
 ## [Unreleased]
 
+- Add studio crate-digging cascade: `POST /v1/audio/crate-dig`, preset `crate-digging`, MCP tool `crate_dig`, plus Roformer/SCNet/DrumSep registry engines and Stage-3 de-bleed.
+
 - Publish the CPU image as a multi-arch manifest (`linux/amd64` and `linux/arm64`) so Docker Desktop on Apple Silicon runs natively without Rosetta. The CUDA image stays `linux/amd64` only. Arm64 uses the same Python 3.12 / Torch 2.5.1 stack from slim-bookworm with `requirements-heavy-cpu-arm64.txt` because Torchbase is amd64-only today.
 
 - Add `AUDIOLLA_MODEL_DOWNLOAD` to choose when missing weights download. Unset keeps the current Demucs prefetch.

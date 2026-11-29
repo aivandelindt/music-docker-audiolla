@@ -1,6 +1,6 @@
 ---
 title: "MCP server"
-description: "The audiolla MCP endpoint at /v1/mcp: transport, auth, client setup, the 82 tools, and how audio output works over MCP."
+description: "The audiolla MCP endpoint at /v1/mcp: transport, auth, client setup, the 83 tools, and how audio output works over MCP."
 nav_order: 18
 ---
 
@@ -63,7 +63,7 @@ Paths go through the same sanitizer as REST (`sanitize_path` and `resolve_under`
 
 ## Tools
 
-The server registers 82 tools. Names and arguments below come from the function signatures in `mcp_server.py`; the server logs the live count at startup (`mcp server initialised: N tools`).
+The server registers 83 tools. Names and arguments below come from the function signatures in `mcp_server.py`; the server logs the live count at startup (`mcp server initialised: N tools`).
 
 ### Discovery, workflows and jobs
 
@@ -86,6 +86,7 @@ See [workflows](workflows.md) and [jobs](jobs.md).
 | Tool | What it does |
 | --- | --- |
 | `separate` | Stem separation with a Demucs or UVR `engine` and a `stems` list. Output through `output_paths` or `output_urls`. |
+| `crate_dig` | Studio 3-stage crate-digging cascade; writes a ZIP or folder of stems |
 | `hpss` | Harmonic and percussive split. Has no output argument, so it fails; use REST. |
 | `restore` | UVR de-reverb, de-echo or de-noise (`engine`, default `uvr-dereverb`; `aggressive=true` for the hard de-echo model). `output_url` only. |
 | `denoise` | UVR MelBand Roformer de-noise (`engine` default `uvr-denoise`). |

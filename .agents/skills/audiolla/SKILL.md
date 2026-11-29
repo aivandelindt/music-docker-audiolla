@@ -1051,3 +1051,7 @@ Async jobs also support `output_url` — the completed job PUTs the result on co
 - Large input files: respect `AUDIOLLA_MAX_UPLOAD_BYTES` (default 200 MB). If unsure, `GET /healthz` first to confirm the server is up and ask the user to confirm the cap.
 - Long-running separations (`htdemucs` on the CPU image especially) can take minutes; set a generous curl `--max-time` and warn the user, or submit with `"async_job": true` and poll `/v1/jobs/{id}`.
 - If you need exact reproducibility between runs, pin the engine version by passing the explicit slug (`htdemucs` vs `htdemucs_ft`) — there is no "auto" mode for separation.
+
+## Crate-digging cascade
+
+Use MCP tool `crate_dig` or REST `POST /v1/audio/crate-dig` (preset `crate-digging`) for the Sanes Medicine 3-stage stem cascade. Prefer a `.zip` output path.

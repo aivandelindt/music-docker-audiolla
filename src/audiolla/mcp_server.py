@@ -457,6 +457,70 @@ def build_mcp_server(
             "the raw-base64 response mode was removed in v1.0.0"
         )
 
+
+    @mcp.tool()
+    async def crate_dig(
+        file_path: str | None = None,
+        file_url: str | None = None,
+        output_path: str | None = None,
+        output_url: str | None = None,
+        folder_name: str | None = None,
+        include_intermediates: bool = False,
+    ) -> dict[str, Any]:
+        """Studio 3-stage crate-digging cascade (same as POST /v1/audio/crate-dig).
+
+        Provide exactly one of `file_path` or `file_url`, and exactly one of
+        `output_path` or `output_url`. Prefer a `.zip` `output_path` (or
+        `output_url` that accepts a ZIP PUT). Returns artifact metadata plus
+        the staged/uploaded zip descriptor — no base64 audio.
+        """
+        from .cascade import (  # noqa: PLC0415
+            bundle_to_zip_bytes,
+            run_crate_dig,
+            write_bundle_to_staging,
+        )
+        from .ensemble import MissingEngineError  # noqa: PLC0415
+
+        if bool(output_path) == bool(output_url):
+            raise ValueError("provide exactly one of: output_path, output_url")
+
+        raw, name = await _load_input(file_path, file_url)
+        try:
+            bundle = await run_crate_dig(
+                engines,
+                raw,
+                name,
+                folder_name=folder_name,
+                include_intermediates=include_intermediates,
+            )
+        except MissingEngineError as exc:
+            raise ValueError(str(exc)) from exc
+        except AudioConversionError as exc:
+            raise ValueError(str(exc)) from exc
+
+        zip_bytes = bundle_to_zip_bytes(bundle)
+        artifacts = [{"name": a.name, "path": a.path} for a in bundle.artifacts]
+        meta = {
+            "artifacts": artifacts,
+            "folder_name": bundle.folder_name,
+        }
+        if output_path and not str(output_path).lower().endswith(".zip"):
+            try:
+                written = write_bundle_to_staging(bundle, output_path)
+            except Exception as exc:
+                raise ValueError(str(exc)) from exc
+            meta["bundle_path"] = written.bundle_path
+            meta["artifacts"] = [
+                {"name": a.name, "path": a.path} for a in written.artifacts
+            ]
+            return meta
+
+        emitted = await _emit_audio(zip_bytes, "zip", output_url, output_path)
+        meta.update(emitted)
+        meta["bundle_zip"] = emitted.get("path") or emitted.get("url")
+        return meta
+
+
     @mcp.tool()
     async def master(
         mode: str,

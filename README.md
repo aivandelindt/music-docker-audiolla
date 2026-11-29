@@ -38,7 +38,7 @@ No account. No subscription. No per-minute billing. No vendor lock-in. `docker r
 | **MIDI** | basic-pitch audio to MIDI, compose from JSON, drum patterns, chords to MIDI, inspect, transform, quantize, humanize, fluidsynth rendering |
 | **Generation** (CUDA image) | Stable Audio Open, MusicGen small and medium, Riffusion, AudioLDM 2 |
 | **Workflows** | Curated YAML presets, ad-hoc server-side pipelines, batch calls, async jobs with webhooks |
-| **Agents** | MCP server at `/v1/mcp` with 82 tools, plus a skill and plugins for Claude Code, Codex and OpenClaw |
+| **Agents** | MCP server at `/v1/mcp` with 83 tools, plus a skill and plugins for Claude Code, Codex and OpenClaw |
 
 ## Run it
 
