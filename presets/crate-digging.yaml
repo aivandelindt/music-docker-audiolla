@@ -1,0 +1,7 @@
+name: crate-digging
+kind: multi_artifact
+runner: crate_dig
+description: |
+  Sanes Medicine 3-stage studio stem cascade (Vocalsplitter → Drumsplitter →
+  DrumSep + de-bleed). Same engine as POST /v1/audio/crate-dig.
+steps: []

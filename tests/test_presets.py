@@ -60,6 +60,36 @@ def test_validate_accepts_minimal_preset():
     assert preset.name == "p"
     assert preset.description == "d"
     assert preset.steps == [{"op": "reverse"}]
+    assert preset.kind == "pipeline"
+
+
+def test_validate_accepts_multi_artifact_empty_steps():
+    preset = _validate_preset_dict(
+        {
+            "name": "crate-digging",
+            "kind": "multi_artifact",
+            "runner": "crate_dig",
+            "description": "cascade",
+            "steps": [],
+        },
+        source="crate.yaml",
+    )
+    assert preset.kind == "multi_artifact"
+    assert preset.runner == "crate_dig"
+    assert preset.steps == []
+
+
+def test_validate_multi_artifact_requires_runner():
+    with pytest.raises(PresetError, match="runner"):
+        _validate_preset_dict(
+            {
+                "name": "x",
+                "kind": "multi_artifact",
+                "description": "d",
+                "steps": [],
+            },
+            source="x.yaml",
+        )
 
 
 # ── filesystem loader ────────────────────────────────────────────────────────
@@ -145,6 +175,12 @@ def test_load_real_repo_presets():
     assert "podcast-cleanup" in presets
     assert "master-for-spotify" in presets
     assert "vocal-cleanup" in presets
+    assert "crate-digging" in presets
+    assert presets["crate-digging"].kind == "multi_artifact"
+    assert presets["crate-digging"].runner == "crate_dig"
     for p in presets.values():
         assert p.description
-        assert len(p.steps) >= 1
+        if p.kind == "multi_artifact":
+            assert p.runner
+        else:
+            assert len(p.steps) >= 1

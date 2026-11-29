@@ -917,6 +917,99 @@ async def run_preset(name: str, req: PresetRunRequest) -> Response:
     _validate_output_format(output_format)
     raw, filename = await resolve_input(file=file, file_path=file_path, file_url=file_url)
 
+    if getattr(preset, "kind", "pipeline") == "multi_artifact":
+        if preset.runner != "crate_dig":
+            raise HTTPException(
+                status_code=400,
+                detail=f"unknown multi_artifact runner {preset.runner!r}",
+            )
+        from pathlib import Path as _Path
+
+        from .cascade import (  # noqa: PLC0415
+            STAGE1_SLUGS,
+            bundle_to_zip_bytes,
+            run_crate_dig,
+            write_bundle_to_staging,
+        )
+        from .ensemble import MissingEngineError  # noqa: PLC0415
+
+        folder_name = None
+        include_intermediates = False
+        if isinstance(req.params, dict):
+            folder_name = req.params.get("folder_name")
+            include_intermediates = bool(req.params.get("include_intermediates", False))
+
+        out = (output_path or "").strip()
+        folder_mode = (
+            not async_job
+            and not output_url
+            and bool(out)
+            and not out.lower().endswith(".zip")
+        )
+        if folder_mode:
+            try:
+                await _evict_siblings(STAGE1_SLUGS[0])
+                bundle = await run_crate_dig(
+                    ENGINES,
+                    raw,
+                    filename,
+                    folder_name=folder_name,
+                    include_intermediates=include_intermediates,
+                )
+                written = write_bundle_to_staging(bundle, out)
+            except MissingEngineError as exc:
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+            except AudioConversionError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            except files_mod.FilePathError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            return JSONResponse(
+                {
+                    "preset": name,
+                    "artifacts": [
+                        {"name": a.name, "path": a.path} for a in written.artifacts
+                    ],
+                    "bundle_path": written.bundle_path,
+                    "bundle_zip": written.bundle_zip,
+                    "folder_name": written.folder_name,
+                }
+            )
+
+        extra_json_ma: dict[str, Any] = {"preset": name, "runner": "crate_dig"}
+
+        async def _produce_ma() -> bytes:
+            await _evict_siblings(STAGE1_SLUGS[0])
+            try:
+                bundle = await run_crate_dig(
+                    ENGINES,
+                    raw,
+                    filename,
+                    folder_name=folder_name,
+                    include_intermediates=include_intermediates,
+                )
+            except MissingEngineError as exc:
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+            extra_json_ma["artifacts"] = [
+                {"name": a.name, "path": a.path} for a in bundle.artifacts
+            ]
+            extra_json_ma["folder_name"] = bundle.folder_name
+            return bundle_to_zip_bytes(bundle)
+
+        zip_filename = _Path(out).name if out.lower().endswith(".zip") else f"{name}.zip"
+        eff_path = output_path if (not out or out.lower().endswith(".zip")) else None
+        return await _run_with_optional_job(
+            _produce_ma,
+            media_type="application/zip",
+            filename=zip_filename,
+            job_ext="zip",
+            endpoint=f"/v1/presets/{name}",
+            output_path=eff_path,
+            output_url=output_url,
+            extra_json=extra_json_ma,
+            async_job=async_job,
+            webhook_url=webhook_url,
+        )
+
     # extra_json must be the SAME dict instance write_output reads later;
     # mutate steps in place so the response surfaces the actual log instead
     # of the empty seed list. (nonlocal reassign won't help — the helper has
