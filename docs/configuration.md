@@ -17,6 +17,8 @@ Durations accept plain seconds (`600`, `0.5`) or Go-style strings (`10m`, `1h30m
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `AUDIOLLA_DEVICE` | `auto` in code; `cpu` in the CPU image, `cuda` in the CUDA image | `auto`, `cpu`, `cuda` or `cuda:N`. `auto` picks `cuda` when Torch sees a GPU. Anything else stops startup. |
+| `AUDIOLLA_DEMUCS_MLX_URL` | empty | Base URL of the host Demucs-MLX Metal daemon (e.g. `http://host.docker.internal:12436`). On Darwin arm64, `make run` sets this automatically. When set, every `executor: demucs` slug uses HTTP offload and Demucs Torch prefetch is skipped. Must be `http` or `https` with a host. See [Apple Silicon Metal Demucs](deployment.md#apple-silicon-metal-demucs). |
+| `AUDIOLLA_DEMUCS_MLX_TIMEOUT` | `30m` (1800 seconds) | HTTP timeout for one Demucs-MLX separation call. |
 | `AUDIOLLA_ENGINES_FILE` | `/app/engines.json` | Engine registry to load. See [registry format](engines.md#registry-format). |
 | `AUDIOLLA_ENABLED_ENGINES` | empty (all) | Comma-separated slugs to keep from the registry. An unknown slug stops startup, both in `entrypoint.sh` and in the server. |
 | `AUDIOLLA_MODEL_DOWNLOAD` | unset | `startup` fetches missing weights for enabled engines before serving. `on-demand` skips the boot download. Unset keeps Demucs prefetch and lazy downloads for the other models. |

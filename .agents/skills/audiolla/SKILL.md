@@ -121,9 +121,9 @@ Status codes follow REST conventions:
 | Slug | What it does | Notes |
 |------|--------------|-------|
 | `htdemucs` | 4-stem separation | drums, bass, other, vocals |
-| `htdemucs_ft` | 4-stem fine-tuned | **CUDA image only.** Absent from the CPU image (404); flagged `cuda_only`, so a CUDA image running without a GPU rejects it with 400 |
-| `htdemucs_6s` | 6-stem separation | adds `guitar` + `piano`; CUDA image only |
-| `mdx_extra` | 4-stem MDX variant | drums, bass, other, vocals; CUDA image only |
+| `htdemucs_ft` | 4-stem fine-tuned (`demucs -n htdemucs_ft`) | both images; ~4× slower than `htdemucs` on CPU |
+| `htdemucs_6s` | 6-stem separation (`demucs -n htdemucs_6s`) | adds `guitar` + `piano`; both images |
+| `mdx_extra` | 4-stem MDX variant (`demucs -n mdx_extra`) | drums, bass, other, vocals; both images |
 | `matchering` | Reference-based mastering | GPL v3 |
 | `pedalboard-chain` | Preset DSP mastering chain | presets: `transparent`, `loud` — GPL v3 |
 | `librosa-analyze` | MIR analysis + loudness | BPM, key, LUFS, spectral, beat grid, onsets, melody (pyin), segments; backs `/v1/audio/{analyze,beats,onsets,melody,segments,loudness}` |
@@ -152,7 +152,7 @@ Status codes follow REST conventions:
 | `metadata` | ID3 / Vorbis / FLAC tag read+write | mutagen; backs `/v1/audio/metadata` |
 | `stable-audio-open`, `musicgen-small`, `musicgen-medium`, `riffusion`, `audioldm2` | Text to music / SFX | CUDA image only; back `/v1/audio/generate/{slug}` |
 
-The CUDA image (`psyb0t/audiolla:latest-cuda`) has all 45 engines. The CPU image (`psyb0t/audiolla:latest`) has 37: it lacks `htdemucs_ft`, `htdemucs_6s`, `mdx_extra` and the five generators, and asking it for one returns 404 `unknown engine`. Crate-dig Stage 2 needs `htdemucs_ft`, so the cascade 404s on CPU.
+The CUDA image (`psyb0t/audiolla:latest-cuda`) has all 45 engines. The CPU image (`psyb0t/audiolla:latest`) has 40: it includes Demucs `-n` bags `htdemucs_ft`, `htdemucs_6s` and `mdx_extra`, and lacks only the five generators (404). Crate-dig Stage 2 needs `htdemucs_ft` and runs on CPU slowly.
 
 Engines lazy-load on first use and auto-unload after `AUDIOLLA_ENGINE_TTL` seconds of idle (default 600s). Demucs weights prefetch into `/data/torch_cache/` at container start so the first separation request doesn't pay the cold-download cost.
 
@@ -1019,7 +1019,7 @@ Async jobs also support `output_url` — the completed job PUTs the result on co
 
 - **`features=["lufs"]` is wrong**, use `features=["loudness"]`. (LUFS *is* an integrated loudness measurement, but the feature name on the wire is `loudness`.)
 - **`mode=chain` without `preset` returns 400.** Always pass `"preset":"transparent"` or `"preset":"loud"`.
-- **`htdemucs_ft`, `htdemucs_6s`, `mdx_extra` and the generators are CUDA-image only.** The CPU image returns 404 `unknown engine` for them. `htdemucs_ft` is also flagged `cuda_only`, so the CUDA image without `--gpus all` returns 400 for it.
+- **The five generators are CUDA-image only.** The CPU image returns 404 `unknown engine` for them. Demucs bags `htdemucs_ft`, `htdemucs_6s` and `mdx_extra` ship on both images (`demucs -n`); they are slow on CPU.
 - **Separation loads one engine at a time** — calling `separate` evicts whatever else is loaded. Pre-warming multiple Demucs variants doesn't survive across separation calls.
 - **Engines unload after idle** — the first request after `AUDIOLLA_ENGINE_TTL` seconds of inactivity will be slow (model reload). For benchmarks or back-to-back jobs, keep traffic flowing or set `AUDIOLLA_PRELOAD` server-side.
 - **Don't poll `/v1/ps`** as a load-progress indicator — it tells you what's loaded right now, not what's being loaded.

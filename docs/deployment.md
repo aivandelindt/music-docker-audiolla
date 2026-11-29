@@ -12,12 +12,12 @@ audiolla ships as two Docker images built from the same source. This page covers
 
 | Image | Built from | Device | Engine registry |
 | --- | --- | --- | --- |
-| `psyb0t/audiolla:latest` | [Dockerfile](https://github.com/aivandelindt/music-docker-audiolla/blob/main/Dockerfile) | CPU | [engines-cpu.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines-cpu.json), 37 engines |
+| `psyb0t/audiolla:latest` | [Dockerfile](https://github.com/aivandelindt/music-docker-audiolla/blob/main/Dockerfile) | CPU | [engines-cpu.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines-cpu.json), 40 engines |
 | `psyb0t/audiolla:latest-cuda` | [Dockerfile.cuda](https://github.com/aivandelindt/music-docker-audiolla/blob/main/Dockerfile.cuda) | NVIDIA GPU | [engines.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines.json), 45 engines |
 
-Every release is also tagged `vX.Y.Z` and `vX.Y.Z-cuda`, and every build of `main` is tagged `sha-<commit>` and `sha-<commit>-cuda`. The CPU image is a multi-arch manifest (`linux/amd64` and `linux/arm64`); the CUDA image is `linux/amd64` only. On Apple Silicon, Docker Desktop pulls the native arm64 CPU image (still CPU-only — Metal/MPS is not available inside Linux containers).
+Every release is also tagged `vX.Y.Z` and `vX.Y.Z-cuda`, and every build of `main` is tagged `sha-<commit>` and `sha-<commit>-cuda`. The CPU image is a multi-arch manifest (`linux/amd64` and `linux/arm64`); the CUDA image is `linux/amd64` only. On Apple Silicon, Docker Desktop / Colima pulls the native arm64 CPU image (still CPU-only inside the Linux VM — Metal/MPS is not available in-container). The **default local path** is Metal Demucs offload: `make run` starts the host daemon and sets `AUDIOLLA_DEMUCS_MLX_URL` (see [Apple Silicon Metal Demucs](#apple-silicon-metal-demucs) below).
 
-The CPU image lacks `htdemucs_ft`, `htdemucs_6s`, `mdx_extra` and the five music and SFX generators; asking it for one gets a 404 for an unknown engine. The [engines](engines.md) page lists what each image has.
+The CPU image includes the Demucs pretrained bags (`htdemucs`, `htdemucs_ft`, `htdemucs_6s`, `mdx_extra`) and lacks only the five music and SFX generators; asking for a generator gets a 404. The [engines](engines.md) page lists what each image has.
 
 The amd64 CPU and CUDA images start from [Torchbase](https://github.com/psyb0t/torchbase) (Python 3.12, Torch 2.5.1, CPU or CUDA 12.4 wheels). The arm64 CPU image uses the same Python and Torch versions from `python:3.12-slim-bookworm` because Torchbase is amd64-only today. All images run as the non-root user `1000:1000`, listen on port 8000 and carry a Docker `HEALTHCHECK` that polls `/healthz` every 30 seconds.
 
@@ -68,7 +68,7 @@ A CPU and a CUDA container can share one `/data`. The retention sweep takes an e
 1. It mirrors `HF_TOKEN` and `HUGGINGFACE_TOKEN` into each other, so setting either one works.
 2. It creates `/data/models`, `/data/files` and `/data/torch_cache/hub/checkpoints`.
 3. It checks `AUDIOLLA_ENABLED_ENGINES` against the registry and exits with an error listing the known slugs if one is unknown.
-4. It downloads the checkpoint of every enabled Demucs engine (`htdemucs` on the CPU image; `htdemucs`, `htdemucs_ft`, `htdemucs_6s` and `mdx_extra` on the CUDA image). A failed download is logged as a warning and the server starts anyway.
+4. It downloads the checkpoint of every enabled Demucs engine (`htdemucs`, `htdemucs_ft`, `htdemucs_6s` and `mdx_extra` when those slugs are enabled — all four are in both registries). A failed download is logged as a warning and the server starts anyway.
 5. It starts the server with `python3 -m audiolla`.
 
 Every other engine loads its weights on the first request that needs it, so that request is slow. Load engines at startup instead with `AUDIOLLA_PRELOAD=deepfilter,silero-vad`.
@@ -148,8 +148,37 @@ The v1.0.0 entry in the [CHANGELOG](https://github.com/aivandelindt/music-docker
 ```bash
 make build        # CPU image: psyb0t/audiolla:local, :v<version>, :latest
 make build-cuda   # CUDA image: psyb0t/audiolla:local-cuda, :v<version>-cuda, :latest-cuda
-make run          # build and run the CPU image on port 8000 with ~/.audiolla-data
-make run-cuda     # same with --gpus all
+make run          # Apple Silicon: Metal Demucs + CPU image; elsewhere: CPU image only
+make run-cpu      # CPU image with in-container Torch Demucs (no Metal URL)
+make run-mlx      # same as Apple Silicon make run (explicit Metal offload)
+make run-cuda     # CUDA image with --gpus all
 ```
 
 [Development](development.md) covers the rest of the Makefile.
+
+## Apple Silicon Metal Demucs
+
+Docker on a Mac cannot pass Metal into the Linux VM. audiolla keeps the same pattern as [docker_mlx_cpp](https://github.com/RobotFlow-Labs/docker_mlx_cpp): a **host-native** process owns the GPU, and the container calls it over HTTP via `host.docker.internal`.
+
+**Default on Darwin arm64:** `make run` (or `make run-mlx`) calls `scripts/demucs-mlx-daemon.sh ensure`, which creates `~/.audiolla-demucs-mlx-venv` if needed, starts [`audiolla_mlx.demucs_daemon`](https://github.com/aivandelindt/music-docker-audiolla/tree/main/audiolla_mlx/demucs_daemon) on `0.0.0.0:12436`, waits for `/health`, then runs the CPU image with `AUDIOLLA_DEMUCS_MLX_URL=http://host.docker.internal:12436`.
+
+```bash
+make run          # recommended on Apple Silicon
+make run-cpu      # escape hatch: Torch Demucs inside the container
+make demucs-mlx-status
+make demucs-mlx-stop
+# or: docker compose -f docker-compose.mlx.example.yml up
+```
+
+Manual daemon (optional):
+
+```bash
+bash scripts/demucs-mlx-daemon.sh ensure
+# equivalent: PYTHONPATH=. python -m audiolla_mlx.demucs_daemon
+```
+
+The daemon uses [demucs-mlx](https://github.com/ssmall256/demucs-mlx) (Metal). First use downloads MLX weights into `~/.cache/demucs-mlx`. The host package is `audiolla_mlx`, not `mlx`, so it does not shadow Apple’s `mlx.core`.
+
+When `AUDIOLLA_DEMUCS_MLX_URL` is set, every `executor: demucs` slug uses the HTTP client, entrypoint skips Torch Demucs prefetch, and crate-dig Stage 2 / `/v1/audio/separate` hit Metal. UVR engines still run Torch CPU inside the container. Use `make run-cpu` (or leave the URL unset) for in-process Torch Demucs.
+
+Optional: run docker_mlx_cpp’s `mlx-gateway` alongside for OpenAI-compatible Whisper/LLM Metal — it is **not** required for Demucs.

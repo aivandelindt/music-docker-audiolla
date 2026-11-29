@@ -1,0 +1,26 @@
+# Apple Silicon default local path: CPU container + host Demucs-MLX Metal daemon.
+#
+# Prerequisites (macOS Apple Silicon):
+#   1. make demucs-mlx-ensure   # or: bash scripts/demucs-mlx-daemon.sh ensure
+#   2. make build
+#   3. docker compose -f docker-compose.mlx.example.yml up
+#
+# On Darwin arm64, `make run` does the same without compose.
+# Pattern follows docker_mlx_cpp (host Metal + host.docker.internal).
+# Demucs is NOT routed through mlx-gateway — only audiolla_mlx.demucs_daemon.
+
+services:
+  audiolla:
+    image: psyb0t/audiolla:local
+    container_name: audiolla
+    ports:
+      - "8000:8000"
+    environment:
+      - AUDIOLLA_DEVICE=cpu
+      - AUDIOLLA_DEMUCS_MLX_URL=http://host.docker.internal:12436
+      - HF_HUB_OFFLINE=0
+    volumes:
+      - ${HOME}/.audiolla-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped

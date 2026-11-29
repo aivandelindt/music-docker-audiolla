@@ -15,6 +15,7 @@ from audiolla.engines.uvr_separator import (
     UVRSeparatorError,
     _extract_stem_name,
     _find_stem_file,
+    _match_requested_stem,
 )
 
 
@@ -169,6 +170,14 @@ def test_extract_stem_name_parses_bracket_name():
 
 def test_extract_stem_name_returns_none_when_no_bracket():
     assert _extract_stem_name("/tmp/track_plain.wav") is None
+
+
+def test_match_requested_stem_case_and_other_alias():
+    wanted = ["Vocals", "Instrumental"]
+    assert _match_requested_stem("vocals", wanted) == "Vocals"
+    assert _match_requested_stem("other", wanted) == "Instrumental"
+    assert _match_requested_stem("Instrumental", wanted) == "Instrumental"
+    assert _match_requested_stem("bass", wanted) is None
 
 
 def test_find_stem_file_finds_correct_file():

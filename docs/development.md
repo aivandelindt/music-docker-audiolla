@@ -88,6 +88,19 @@ make version     # print v<version> from pyproject.toml
 
 `make build` passes `PLATFORM` to `docker build` (BuildKit), defaulting to the host arch (`linux/arm64` on Apple Silicon, `linux/amd64` otherwise). Override with `PLATFORM=linux/amd64` to cross-build. Multi-arch manifests (`linux/amd64,linux/arm64`) are produced in CI via buildx; a local single-platform build loads one arch only.
 
+Local run targets:
+
+```bash
+make run                 # Darwin arm64: ensure Demucs-MLX daemon + Metal offload; else plain CPU
+make run-cpu             # CPU image, in-container Torch Demucs (no AUDIOLLA_DEMUCS_MLX_URL)
+make run-mlx             # always Metal Demucs offload (starts scripts/demucs-mlx-daemon.sh)
+make demucs-mlx-ensure   # start host daemon if /health is down
+make demucs-mlx-status
+make demucs-mlx-stop
+```
+
+See [Apple Silicon Metal Demucs](deployment.md#apple-silicon-metal-demucs).
+
 The amd64 CPU and CUDA images build on Torchbase pinned by digest; override with `TORCHBASE_CPU_IMAGE` or `TORCHBASE_CUDA_IMAGE`. The arm64 CPU image bootstraps the same Python/Torch versions from slim-bookworm and installs `requirements-heavy-cpu-arm64.txt`. Application source is copied after the dependencies, so editing Python code does not reinstall Torch. The Docker build context leaves out `docs/`, `tests/`, `scripts/`, `.agents/`, `README.md`, `Makefile` and `Dockerfile.dev`.
 
 ## CI and releases

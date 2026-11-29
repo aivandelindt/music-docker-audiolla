@@ -7,7 +7,15 @@ docs / build / fixes only.
 
 ## [Unreleased]
 
-- Add studio crate-digging cascade: `POST /v1/audio/crate-dig`, preset `crate-digging`, MCP tool `crate_dig`, plus Roformer/SCNet/DrumSep registry engines and Stage-3 de-bleed. Engine counts are now 37 (CPU) / 45 (CUDA); docs, skill and MCP count (83) cover the cascade, multi-artifact presets and Stage-2 `htdemucs_ft` CUDA requirement.
+- Apple Silicon default local path: on Darwin arm64, `make run` ensures the host Demucs-MLX daemon (`scripts/demucs-mlx-daemon.sh`) and sets `AUDIOLLA_DEMUCS_MLX_URL`. Add `make run-cpu` (Torch Demucs in-container), `make demucs-mlx-{ensure,status,stop}`. Remove obsolete `mlx/` package that shadowed Apple’s `mlx.core`; host code lives in `audiolla_mlx/` only.
+
+- Optional Apple Silicon Metal Demucs offload: host daemon in `audiolla_mlx/demucs_daemon/` ([demucs-mlx](https://github.com/ssmall256/demucs-mlx)), `AUDIOLLA_DEMUCS_MLX_URL` / `AUDIOLLA_DEMUCS_MLX_TIMEOUT`, `DemucsHttpEngine`, `make run-mlx`, and `docker-compose.mlx.example.yml`. Daemon binds `0.0.0.0` by default for Colima. Pattern matches docker_mlx_cpp (host Metal + HTTP); Demucs is not routed through mlx-gateway.
+
+- Ship Demucs pretrained bags `htdemucs_ft`, `htdemucs_6s` and `mdx_extra` in the CPU registry too (`demucs -n …`; device-agnostic). Drop `cuda_only` from `htdemucs_ft`. Engine counts are now 40 (CPU) / 45 (CUDA). Crate-dig Stage 2 runs on Apple Silicon CPU (slowly) instead of 404ing.
+
+- Install Demucs from upstream GitHub [`adefossez/demucs`](https://github.com/adefossez/demucs) `@v4.1.0` instead of the PyPI `demucs==4.0.1` wheel (VCS install after the hash-locked heavy requirements). On linux/arm64, build `sphn` with rustup 1.85 and system `libopus-dev` (no aarch64 wheel; Bookworm cargo cannot read Cargo.lock v4; vendored Opus CMake is incompatible with modern CMake).
+
+- Add studio crate-digging cascade: `POST /v1/audio/crate-dig`, preset `crate-digging`, MCP tool `crate_dig`, plus Roformer/SCNet/DrumSep registry engines and Stage-3 de-bleed. Engine counts became 37 (CPU) / 45 (CUDA) at ship; Demucs bags later moved into the CPU registry (see above). Docs, skill and MCP count (83) cover the cascade and multi-artifact presets.
 
 - Publish the CPU image as a multi-arch manifest (`linux/amd64` and `linux/arm64`) so Docker Desktop on Apple Silicon runs natively without Rosetta. The CUDA image stays `linux/amd64` only. Arm64 uses the same Python 3.12 / Torch 2.5.1 stack from slim-bookworm with `requirements-heavy-cpu-arm64.txt` because Torchbase is amd64-only today.
 

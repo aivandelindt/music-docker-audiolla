@@ -14,7 +14,7 @@ audiolla checks its configuration before it serves anything and exits on a bad v
 
 | Message | Cause and fix |
 | --- | --- |
-| `[entrypoint] AUDIOLLA_ENABLED_ENGINES contains unknown slug(s) [...]; known: [...]` | A slug in `AUDIOLLA_ENABLED_ENGINES` is not in this image's registry. The CPU image has no `htdemucs_ft`, `htdemucs_6s`, `mdx_extra` or generators. Remove the slug or use the CUDA image. |
+| `[entrypoint] AUDIOLLA_ENABLED_ENGINES contains unknown slug(s) [...]; known: [...]` | A slug in `AUDIOLLA_ENABLED_ENGINES` is not in this image's registry. The CPU image has no generators. Remove the slug or use the CUDA image. |
 | `AUDIOLLA_DEVICE='...' must be 'auto', 'cpu', 'cuda', or 'cuda:N'` | Typo in `AUDIOLLA_DEVICE`. |
 | `AUDIOLLA_FETCH_MODE=allowlist requires AUDIOLLA_FETCH_HOSTS to be a non-empty comma-separated list` | Allowlist mode with no hosts. Set `AUDIOLLA_FETCH_HOSTS`. |
 | `AUDIOLLA_FETCH_MODE='...' must be 'disabled', 'allowlist', or 'denylist'` | Unknown fetch mode. |
@@ -48,8 +48,8 @@ A Demucs download failure does not stop startup. It logs `[entrypoint] WARN: dem
 | 400 `host '...' resolves to private/loopback IP ...; set AUDIOLLA_FETCH_ALLOW_PRIVATE=true to allow` | The URL points at a private address, such as MinIO on your LAN. Allow private addresses only if you trust every caller. |
 | 415 `unsupported output_format '...'; supported: [...]` | Use `wav`, `mp3`, `flac`, `opus`, `aac` or `pcm`. |
 | 404 `unknown engine '<slug>'; configured: [...]` | The engine is not in this image or not enabled. |
-| 404 `<slug> engine not configured` | The endpoint needs an engine that `AUDIOLLA_ENABLED_ENGINES` left out. See [which endpoints need which engine](engines.md#which-endpoints-need-which-engine). Crate-dig Stage 2 needs `htdemucs_ft`, which is CUDA-image only — on CPU this is the usual failure for `/v1/audio/crate-dig` and preset `crate-digging`. |
-| 400 `engine '<slug>' is cuda_only ...` | `htdemucs_ft` on a CUDA image running without a GPU. Start it with `--gpus all`. |
+| 404 `<slug> engine not configured` | The endpoint needs an engine that `AUDIOLLA_ENABLED_ENGINES` left out, or a CUDA-only generator on the CPU image. See [which endpoints need which engine](engines.md#which-endpoints-need-which-engine). |
+| 400 `engine '<slug>' is cuda_only ...` | A generator (or other `cuda_only` slug) on a CUDA image running without a GPU. Start it with `--gpus all`, or use the CPU image only for non-generator work. |
 | 400 `HUGGINGFACE_TOKEN env var is required for pyannote diarization` | Set `HF_TOKEN` or `HUGGINGFACE_TOKEN` and accept the model terms on huggingface.co. |
 | 400 `<slug>: weights are CC-BY-NC-licensed. Set AUDIOLLA_ENABLE_NONCOMMERCIAL=1 ...` | MusicGen needs the opt-in. Read the license first. |
 | 400 `target_lufs must be in [-70.0, -0.1], got ...` | Loudness target out of range. |
@@ -62,7 +62,7 @@ A Demucs download failure does not stop startup. It logs `[entrypoint] WARN: dem
 - **A call that used to be fast is slow again.** Heavy endpoints unload every other engine before they run, and idle engines unload after `AUDIOLLA_ENGINE_TTL`. Alternating between two heavy engines reloads each time. See [loading and unloading](engines.md#loading-and-unloading).
 - **Staged files never expire.** The sweep skips its turn while any `/v1/` request or job is running, on any container sharing `/data`. A server under constant load never sweeps. See [retention](files.md#retention).
 - **A long request times out at your proxy.** Run it with `"async_job": true` and poll `/v1/jobs/{job_id}`.
-- **Crate-digging is very slow or 404s.** Prefer the CUDA image and a `.zip` `output_path` (or `async_job`). Stage 2 needs `htdemucs_ft` (CUDA-only). Studio ensembles download large UVR weights into `/data/uvr_models/` on first use. See [crate-digging cascade](separation-and-restoration.md#crate-digging-cascade-studio-10-stems).
+- **Crate-digging is very slow.** Prefer the CUDA image and a `.zip` `output_path` (or `async_job`). Stage 2 needs `htdemucs_ft` (slow on CPU). Studio ensembles download large UVR weights into `/data/uvr_models/` on first use. See [crate-digging cascade](separation-and-restoration.md#crate-digging-cascade-studio-10-stems).
 
 ## Getting more detail
 

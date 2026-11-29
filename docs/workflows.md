@@ -43,7 +43,7 @@ The image ships four presets from [`presets/`](https://github.com/aivandelindt/m
 | `master-for-spotify` | pipeline | `multiband_compress` (crossovers at 200 Hz and 3 kHz, three bands), then `normalize` to -14 LUFS. | `librosa-analyze` |
 | `podcast-cleanup` | pipeline | `enhance` with DeepFilterNet, `deess` (-18 dB, 6.5 kHz, 4:1), then `normalize` to -16 LUFS. | `deepfilter`, `librosa-analyze` |
 | `vocal-cleanup` | pipeline | `restore` with `uvr-dereverb`, `restore` with `uvr-denoise`, `deess` (-20 dB, 7 kHz, 4:1), then `fx` with a 3:1 compressor at -18 dB and +2 dB gain. | `uvr-dereverb`, `uvr-denoise`, `fx-chain` |
-| `crate-digging` | multi_artifact | Sanes Medicine 3-stage stem cascade (same as `POST /v1/audio/crate-dig`). Writes a ZIP or folder of stems. | Stage 1–3 UVR slugs + `htdemucs_ft` (CUDA); see [separation](separation-and-restoration.md#crate-digging-cascade-studio-10-stems) |
+| `crate-digging` | multi_artifact | Sanes Medicine 3-stage stem cascade (same as `POST /v1/audio/crate-dig`). Writes a ZIP or folder of stems. | Stage 1–3 UVR slugs + `htdemucs_ft`; see [separation](separation-and-restoration.md#crate-digging-cascade-studio-10-stems) |
 
 The run body takes `file_path` or `file_url`, `output_path` or `output_url`, `output_format`, `async_job` and `webhook_url`, like any audio-producing endpoint (see [getting started](getting-started.md#input-and-output) and [jobs](jobs.md)). Pipeline presets add `preset` and the `steps` log. Multi-artifact presets return artifact paths (and write a ZIP or folder). An unknown preset name is a 404 that lists the configured names.
 
@@ -63,7 +63,7 @@ curl -X POST http://localhost:8000/v1/presets/crate-digging \
   }'
 ```
 
-Prefer `.zip` (or `async_job` / `output_url`). On the CPU image Stage 2 fails with 404 for missing `htdemucs_ft`. Details: [Crate-digging cascade](separation-and-restoration.md#crate-digging-cascade-studio-10-stems).
+Prefer `.zip` (or `async_job` / `output_url`). On the CPU image Stage 2 is very slow (`htdemucs_ft` plus three SCNet models). Details: [Crate-digging cascade](separation-and-restoration.md#crate-digging-cascade-studio-10-stems).
 
 ### Writing a preset
 

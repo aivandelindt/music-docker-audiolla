@@ -60,10 +60,10 @@ docker run --rm -it --gpus all \
 
 | Tag | Device | Engines |
 | --- | --- | --- |
-| `psyb0t/audiolla:latest`, `psyb0t/audiolla:vX.Y.Z` | CPU | 37 |
+| `psyb0t/audiolla:latest`, `psyb0t/audiolla:vX.Y.Z` | CPU | 40 |
 | `psyb0t/audiolla:latest-cuda`, `psyb0t/audiolla:vX.Y.Z-cuda` | NVIDIA GPU (CUDA 12.4 build of Torch) | 45 |
 
-The CPU image is `linux/amd64` and `linux/arm64`; the CUDA image is `linux/amd64` only. The CUDA image adds the larger Demucs variants and the five generators; both images include the crate-dig UVR ensemble slugs. The [engines](engines.md) page has the full list.
+The CPU image is `linux/amd64` and `linux/arm64`; the CUDA image is `linux/amd64` only. Both images include the Demucs pretrained bags and crate-dig UVR ensemble slugs; the CUDA image adds the five generators. The [engines](engines.md) page has the full list.
 
 ## License
 

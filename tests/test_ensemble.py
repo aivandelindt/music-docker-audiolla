@@ -60,6 +60,13 @@ def test_average_stem_dicts_requires_stem():
         )
 
 
+def test_average_stem_dicts_maps_other_to_instrumental():
+    a = {"Vocals": _wav(amp=0.4), "other": _wav(amp=0.2)}
+    b = {"vocals": _wav(amp=0.6), "Instrumental": _wav(amp=0.4)}
+    out = average_stem_dicts([a, b], required_stems=["Vocals", "Instrumental"])
+    assert set(out) == {"Vocals", "Instrumental"}
+
+
 @pytest.mark.asyncio
 async def test_ensemble_separator_404_on_missing_slug():
     ens = EnsembleSeparator()

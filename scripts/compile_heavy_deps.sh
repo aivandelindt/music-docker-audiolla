@@ -64,13 +64,15 @@ compile_variant() {
 }
 
 case "${1:-all}" in
-cpu) compile_variant cpu cpu ;;
+# Always pin --python-platform: on Apple Silicon hosts the default aarch64
+# tag cannot resolve torch==2.5.1+cpu (amd64-only) or cu124 wheels.
+cpu) compile_variant cpu cpu x86_64-manylinux_2_28 ;;
 cpu-arm64) compile_variant cpu-arm64 cpu aarch64-manylinux_2_28 ;;
-cuda) compile_variant cuda cu124 ;;
+cuda) compile_variant cuda cu124 x86_64-manylinux_2_28 ;;
 all)
-	compile_variant cpu cpu
+	compile_variant cpu cpu x86_64-manylinux_2_28
 	compile_variant cpu-arm64 cpu aarch64-manylinux_2_28
-	compile_variant cuda cu124
+	compile_variant cuda cu124 x86_64-manylinux_2_28
 	;;
 *)
 	echo 'usage: compile_heavy_deps.sh [cpu|cpu-arm64|cuda|all]' >&2

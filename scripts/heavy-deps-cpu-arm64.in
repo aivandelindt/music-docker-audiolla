@@ -9,7 +9,10 @@
 setuptools==75.6.0
 torch==2.5.1
 torchaudio==2.5.1
-demucs==4.0.1
+# Official Demucs source (PyPI 4.0.1 tag was never published on GitHub).
+# VCS installs are unhashable; Dockerfiles strip this line from --require-hashes
+# and install the same git ref afterward.
+demucs @ git+https://github.com/adefossez/demucs.git@v4.1.0
 matchering==2.0.6
 pedalboard==0.9.20
 pyloudnorm==0.1.1

@@ -56,7 +56,9 @@ docker run --rm -it --gpus all \
   psyb0t/audiolla:latest-cuda
 ```
 
-Demucs weights download at container startup for the enabled Demucs engines and cache in `/data/torch_cache/`. Other models download on first use into `/data`. Same `-v` mount next time and they're already there. The CPU image carries 37 engines; the CUDA image adds the bigger Demucs variants and the generators for 45.
+Demucs weights download at container startup for the enabled Demucs engines and cache in `/data/torch_cache/`. Other models download on first use into `/data`. Same `-v` mount next time and they're already there. The CPU image carries 40 engines (including Demucs `-n` bags `htdemucs_ft`, `htdemucs_6s`, `mdx_extra`); the CUDA image adds the five generators for 45.
+
+On Apple Silicon, `make run` is the default local path: it starts the host Metal Demucs daemon (`audiolla_mlx/demucs_daemon`, [demucs-mlx](https://github.com/ssmall256/demucs-mlx)) and sets `AUDIOLLA_DEMUCS_MLX_URL`. Use `make run-cpu` for in-container Torch Demucs. See [deployment](https://aivandelindt.github.io/music-docker-audiolla/deployment/#apple-silicon-metal-demucs).
 
 Going beyond localhost? Set `AUDIOLLA_AUTH_TOKEN` first and read the [security page](https://aivandelindt.github.io/music-docker-audiolla/security/).
 

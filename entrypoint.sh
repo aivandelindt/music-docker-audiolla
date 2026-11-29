@@ -69,10 +69,19 @@ if raw:
 else:
     enabled = list(reg)
 
-demucs_variants = [
-    reg[s].get('variant', s) for s in enabled
-    if reg[s].get('prefetch') == 'demucs'
-]
+mlx_url = os.environ.get('AUDIOLLA_DEMUCS_MLX_URL', '').strip()
+if mlx_url:
+    print(
+        f'[entrypoint] AUDIOLLA_DEMUCS_MLX_URL set ({mlx_url}); '
+        'skipping in-container Demucs Torch prefetch',
+        flush=True,
+    )
+    demucs_variants = []
+else:
+    demucs_variants = [
+        reg[s].get('variant', s) for s in enabled
+        if reg[s].get('prefetch') == 'demucs'
+    ]
 print(f'[entrypoint] demucs variants to prefetch: {demucs_variants}', flush=True)
 
 if demucs_variants:

@@ -18,7 +18,7 @@ docker run -d --rm --name audiolla \
   psyb0t/audiolla:latest
 ```
 
-The CPU image has 37 engines. It lacks `htdemucs_ft`, `htdemucs_6s`, `mdx_extra` and the five text-to-audio generators, which return 404 there. Crate-dig Stage 2 needs `htdemucs_ft`, so `/v1/audio/crate-dig` fails on CPU with that 404.
+The CPU image has 40 engines, including Demucs bags `htdemucs_ft`, `htdemucs_6s` and `mdx_extra`. It lacks only the five text-to-audio generators (404). On Apple Silicon, `make run` starts the host Demucs-MLX Metal daemon and sets `AUDIOLLA_DEMUCS_MLX_URL` (crate-dig Stage 2 / separate use Metal). Use `make run-cpu` for in-container Torch Demucs.
 
 CUDA image (all 45 engines), GPU-accelerated:
 
@@ -44,6 +44,7 @@ All config is via environment variables passed at `docker run`:
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `AUDIOLLA_DEVICE` | `cpu` in the CPU image, `cuda` in the CUDA image (`auto` in code) | `auto`, `cpu`, `cuda`, or `cuda:N` for a specific GPU |
+| `AUDIOLLA_DEMUCS_MLX_URL` | empty | Host Demucs-MLX daemon base URL (Apple Silicon Metal offload). Empty = in-process Torch Demucs. |
 | `AUDIOLLA_ENGINES_FILE` | `/app/engines.json` | path to engines registry |
 | `AUDIOLLA_DATA_DIR` | `/data` | where models and staged files live |
 | `AUDIOLLA_AUTH_TOKEN` | _(none)_ | bearer token; empty means no auth |
@@ -167,7 +168,7 @@ The idle sweeper unloads engines that haven't been used for `AUDIOLLA_ENGINE_TTL
 
 Memory footprints (approximate):
 - `htdemucs` / `mdx_extra`: ~1.5 GB
-- `htdemucs_ft`: ~2 GB (CUDA-only at usable speed)
+- `htdemucs_ft`: ~2 GB (slow on CPU; prefer CUDA)
 - `htdemucs_6s`: ~2 GB
 - `matchering`: ~200 MB
 - `pedalboard-chain`, `librosa-analyze`, `sox-transform`: negligible (no model weights)
@@ -249,8 +250,11 @@ git clone https://github.com/aivandelindt/music-docker-audiolla
 cd docker-audiolla
 make build         # CPU image
 make build-cuda    # CUDA image
-make run           # builds + runs CPU image on port 8000
+make run           # Apple Silicon: Metal Demucs + CPU image; else CPU image
+make run-cpu       # CPU image, Torch Demucs in-container (no Metal)
+make run-mlx       # explicit Metal Demucs offload (starts host daemon)
 ```
+
 
 Heavy ML deps are hash-locked in `requirements-heavy-{cpu,cuda}.txt`. Light deps live in `uv.lock`. Build will fail with a hash mismatch if anything has been tampered with — that's the design.
 
@@ -259,8 +263,8 @@ Heavy ML deps are hash-locked in `requirements-heavy-{cpu,cuda}.txt`. Light deps
 **`/healthz` returns but engine calls 404 with "unknown engine"**
 The engine is filtered out by `AUDIOLLA_ENABLED_ENGINES`. Check `GET /v1/engines` for what's actually exposed.
 
-**`htdemucs_ft` returns 404 "unknown engine" or 400 "cuda_only"**
-The CPU image does not ship `htdemucs_ft` (404). The CUDA image returns 400 when it runs without a GPU. Use the CUDA image with `--gpus all`, or use `htdemucs`.
+**`htdemucs_ft` is very slow on CPU**
+Both images ship `htdemucs_ft` (`demucs -n htdemucs_ft`). Prefer CUDA with `--gpus all` when available; on Apple Silicon prefer `make run` (Metal Demucs). Use `make run-cpu` when you want Torch Demucs inside the container.
 
 **Separation request hangs for minutes**
 Demucs on CPU is slow — `htdemucs` on a 3-min track takes 1-3 min on a mid-range CPU; `htdemucs_ft` is ~4x that. CUDA image is 5-10x faster. Watch `docker logs -f audiolla` for engine load progress.

@@ -7,6 +7,8 @@ source repo) can see what's bundled and under what terms.
 
 | Component | Kind | License | Source | Where it lives | Note |
 |---|---|---|---|---|---|
+| [demucs](https://github.com/adefossez/demucs) | Python package | MIT | https://github.com/adefossez/demucs (`v4.1.0`) | installed into the published Docker image | installed from GitHub (not PyPI) |
+| [demucs-mlx](https://github.com/ssmall256/demucs-mlx) | Python package | MIT | https://github.com/ssmall256/demucs-mlx | **host only** (`audiolla_mlx/demucs_daemon/`); not in the Docker image | Apple Silicon Metal Demucs offload via `AUDIOLLA_DEMUCS_MLX_URL` |
 | [matchering](https://github.com/sergree/matchering) | Python package | GPL-3.0 | https://github.com/sergree/matchering | installed into the published Docker image | corresponding source at the URL |
 | [pedalboard](https://github.com/spotify/pedalboard) | Python package | GPL-3.0 | https://github.com/spotify/pedalboard | installed into the published Docker image | corresponding source at the URL |
 | [mutagen](https://github.com/quodlibet/mutagen) | Python package | GPL-2.0-or-later | https://github.com/quodlibet/mutagen | installed into the published Docker image | corresponding source at the URL |

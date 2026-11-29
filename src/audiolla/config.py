@@ -8,6 +8,7 @@ import math
 import os
 import re
 from pathlib import Path
+from urllib.parse import urlparse
 
 _log = logging.getLogger("audiolla.config")
 
@@ -123,6 +124,21 @@ ENABLED_ENGINES: list[str] = _list_env("AUDIOLLA_ENABLED_ENGINES")
 MODEL_DOWNLOAD = os.environ.get("AUDIOLLA_MODEL_DOWNLOAD", "")
 if MODEL_DOWNLOAD and MODEL_DOWNLOAD not in {"startup", "on-demand"}:
     raise ValueError("AUDIOLLA_MODEL_DOWNLOAD must be startup or on-demand")
+
+# Optional host Demucs-MLX Metal daemon (Apple Silicon). Empty = in-process
+# Torch Demucs. When set, every executor: demucs slug uses DemucsHttpEngine
+# and entrypoint skips Torch Demucs prefetch.
+DEMUCS_MLX_URL: str = os.environ.get("AUDIOLLA_DEMUCS_MLX_URL", "").strip()
+if DEMUCS_MLX_URL:
+    _mlx_parsed = urlparse(DEMUCS_MLX_URL)
+    if _mlx_parsed.scheme not in ("http", "https") or not _mlx_parsed.netloc:
+        raise ValueError(
+            f"AUDIOLLA_DEMUCS_MLX_URL={DEMUCS_MLX_URL!r} must be an http(s) "
+            "URL with a host (e.g. http://host.docker.internal:12436)"
+        )
+DEMUCS_MLX_TIMEOUT_SECONDS: float = _duration_env(
+    "AUDIOLLA_DEMUCS_MLX_TIMEOUT", 1800.0
+)
 
 
 # ── URL fetch policy ─────────────────────────────────────────────────────────

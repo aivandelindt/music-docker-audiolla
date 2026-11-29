@@ -8,16 +8,16 @@ nav_order: 16
 
 An engine is one named backend, such as `htdemucs` or `librosa-analyze`. Engines that use model weights load them on first use, keep them in memory while busy and unload them when idle. Plain DSP work (trim, fade, EQ, mix, pan and similar) runs as functions in `src/audiolla/audio.py` and needs no engine at all.
 
-The registry file decides which engines exist: the CPU image reads [engines-cpu.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines-cpu.json) (37 engines) and the CUDA image reads [engines.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines.json) (45 engines), both copied to `/app/engines.json`. `GET /v1/engines` lists the engines the running server has.
+The registry file decides which engines exist: the CPU image reads [engines-cpu.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines-cpu.json) (40 engines) and the CUDA image reads [engines.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines.json) (45 engines), both copied to `/app/engines.json`. `GET /v1/engines` lists the engines the running server has.
 
 ## Engine list
 
 | Slug | CPU image | What it does |
 | --- | --- | --- |
-| `htdemucs` | yes | Demucs 4-stem separation: drums, bass, other, vocals. |
-| `htdemucs_ft` | no | Same 4 stems with fine-tuned weights. Marked `cuda_only`: on a CUDA image running without a GPU, `/v1/audio/separate` rejects it with 400. |
-| `htdemucs_6s` | no | 6 stems, adds guitar and piano. |
-| `mdx_extra` | no | Demucs MDX variant, 4 stems. |
+| `htdemucs` | yes | Demucs 4-stem separation (`demucs -n htdemucs`): drums, bass, other, vocals. |
+| `htdemucs_ft` | yes | Same 4 stems with fine-tuned weights (`demucs -n htdemucs_ft`); ~4× slower than `htdemucs`. |
+| `htdemucs_6s` | yes | 6 stems (`demucs -n htdemucs_6s`), adds guitar and piano. |
+| `mdx_extra` | yes | Demucs MDX variant (`demucs -n mdx_extra`), 4 stems. |
 | `matchering` | yes | Reference mastering: matches EQ and loudness to a reference track. Backs `/v1/audio/master` with `mode=reference`. |
 | `pedalboard-chain` | yes | Fixed mastering chains `transparent` and `loud`. Backs `/v1/audio/master` with `mode=chain`. |
 | `librosa-analyze` | yes | BPM, key, loudness, spectral features, beats, onsets, melody, segments, loop points, thumbnails, pitch correction. |
@@ -66,7 +66,7 @@ The feature pages explain the request fields: [separation and restoration](separ
 
 | Engines | Weights come from | Stored in |
 | --- | --- | --- |
-| Demucs (`htdemucs*`, `mdx_extra`) | `dl.fbaipublicfiles.com`, downloaded by `entrypoint.sh` at startup | `/data/torch_cache/` |
+| Demucs (`htdemucs*`, `mdx_extra`) — package from [adefossez/demucs](https://github.com/adefossez/demucs) `@v4.1.0` | `dl.fbaipublicfiles.com`, downloaded by `entrypoint.sh` at startup (skipped when `AUDIOLLA_DEMUCS_MLX_URL` is set) | `/data/torch_cache/` (or host `~/.cache/demucs-mlx` via Metal offload) |
 | `uvr-*` | the audio-separator model repository, on first use | `/data/uvr_models/` |
 | `ast-tag`, `clap-embed`, `pyannote`, generators | Hugging Face, on first use | `/data/hf/` |
 | `basic-pitch`, `silero-vad`, `deepfilter` | shipped with or fetched by their Python packages | the package or its own cache |
@@ -91,7 +91,7 @@ An endpoint whose engine is not enabled answers 404 with `<slug> engine not conf
 | Endpoint | Engine |
 | --- | --- |
 | `/v1/audio/separate`, `/v1/audio/remix` | the `engine` field: a Demucs or separation-capable UVR slug |
-| `/v1/audio/crate-dig`, preset `crate-digging` | Stage 1–3 UVR/Demucs ensemble slugs (see list above); Stage 2 also needs `htdemucs_ft` (CUDA image) |
+| `/v1/audio/crate-dig`, preset `crate-digging` | Stage 1–3 UVR/Demucs ensemble slugs (see list above); Stage 2 also needs `htdemucs_ft` |
 | `/v1/audio/master` | `matchering` (reference mode) or `pedalboard-chain` (chain mode) |
 | `/v1/audio/analyze`, `/v1/audio/loudness`, `/v1/audio/normalize`, `/v1/audio/beats`, `/v1/audio/onsets`, `/v1/audio/melody`, `/v1/audio/segments`, `/v1/audio/beat-slice`, `/v1/audio/pitch-correct`, `/v1/audio/loop-point`, `/v1/audio/thumbnail` | `librosa-analyze` |
 | `/v1/audio/bpm-match` | `librosa-analyze` and `stretch` |

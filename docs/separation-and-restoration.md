@@ -44,7 +44,7 @@ Optional body fields: `folder_name` (default: input basename), `include_intermed
 
 The same cascade is the shipped preset `crate-digging` (`POST /v1/presets/crate-digging`) and the MCP tool `crate_dig`. See [Presets, pipelines and batch](workflows.md#crate-digging-preset) and [Engines](engines.md) for the Stage 1–3 slugs.
 
-**Runtime:** CUDA preferred. Stage 2 needs `htdemucs_ft`, which is CUDA-image only — on the CPU image the cascade answers **404** `htdemucs_ft engine not configured`. Even when every UVR slug is present on CPU, studio ensembles are very slow.
+**Runtime:** CUDA preferred for speed. Stage 2 needs `htdemucs_ft` (`demucs -n htdemucs_ft`), which is in both image registries and runs on CPU slowly. Studio ensembles on the CPU image are very slow.
 
 API reference: [Crate-dig cascade](/reference/crate-dig/).
 

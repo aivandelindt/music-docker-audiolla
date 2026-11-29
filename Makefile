@@ -12,6 +12,7 @@ VERSION := $(shell awk -F\" '/^version *= *"/ {print $$2; exit}' pyproject.toml)
 # manifests, e.g. PLATFORM=linux/amd64 or PLATFORM=linux/amd64,linux/arm64
 # (multi-arch needs a registry push; --load only supports one platform).
 UNAME_M := $(shell uname -m)
+UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_M),arm64)
 PLATFORM ?= linux/arm64
 else ifeq ($(UNAME_M),aarch64)
@@ -19,6 +20,11 @@ PLATFORM ?= linux/arm64
 else
 PLATFORM ?= linux/amd64
 endif
+
+# Darwin arm64/aarch64: default local run uses host Metal Demucs offload.
+APPLE_SILICON := $(if $(filter Darwin,$(UNAME_S)),$(if $(filter arm64 aarch64,$(UNAME_M)),1,),)
+DEMUCS_MLX_URL ?= http://host.docker.internal:12436
+DEMUCS_MLX_DAEMON := bash scripts/demucs-mlx-daemon.sh
 
 PYPROJECT := pyproject.toml
 BUMP_HOST := bash scripts/bump_exclude_newer.sh $(PYPROJECT)
@@ -45,7 +51,8 @@ DEV_RUN_TTY := docker run --rm -it \
 
 .PHONY: help dev-image shell \
         build build-cuda build-all \
-        run run-cuda \
+        run run-cpu run-mlx run-cuda \
+        demucs-mlx-ensure demucs-mlx-stop demucs-mlx-status \
         test test-unit test-integration \
         lint format check clean \
         generate version docs \
@@ -129,16 +136,45 @@ build-all: build build-cuda ## Build both production images
 
 # -----------------------------------------------------------------------------
 # Local run targets.
+# On Apple Silicon, `make run` is Metal Demucs offload (host daemon + CPU image).
+# Use `make run-cpu` for in-container Torch Demucs without the daemon.
 # -----------------------------------------------------------------------------
 
-run: build ## Run CPU image locally (uses ~/.audiolla-data for models + files)
+demucs-mlx-ensure: ## Ensure host Demucs-MLX Metal daemon is healthy (Apple Silicon)
+	$(DEMUCS_MLX_DAEMON) ensure
+
+demucs-mlx-stop: ## Stop the host Demucs-MLX daemon
+	$(DEMUCS_MLX_DAEMON) stop
+
+demucs-mlx-status: ## Print Demucs-MLX daemon /health
+	$(DEMUCS_MLX_DAEMON) status
+
+# RUN_MLX=1 adds Metal Demucs offload env + host.docker.internal.
+_run-image: build
 	mkdir -p $$HOME/.audiolla-data
 	docker run --rm -it \
 		-v $$HOME/.audiolla-data:/data \
 		-e AUDIOLLA_DEVICE=cpu \
 		-e HF_HUB_OFFLINE=0 \
+		$(if $(filter 1,$(RUN_MLX)),-e AUDIOLLA_DEMUCS_MLX_URL=$(DEMUCS_MLX_URL) --add-host=host.docker.internal:host-gateway,) \
 		-p $(PORT):8000 \
 		$(CPU_IMAGE)
+
+_run-cpu-image: ; $(MAKE) --no-print-directory _run-image RUN_MLX=0
+
+_run-mlx-image: demucs-mlx-ensure
+	@$(MAKE) --no-print-directory _run-image RUN_MLX=1
+
+run: ## Run locally (Apple Silicon → Metal Demucs; else CPU image)
+ifeq ($(APPLE_SILICON),1)
+	@$(MAKE) --no-print-directory _run-mlx-image
+else
+	@$(MAKE) --no-print-directory _run-cpu-image
+endif
+
+run-cpu: _run-cpu-image ## Run CPU image with in-container Torch Demucs (no Metal URL)
+
+run-mlx: _run-mlx-image ## Run CPU image + host Demucs-MLX Metal daemon
 
 run-cuda: build-cuda ## Run CUDA image locally (requires --gpus all support)
 	mkdir -p $$HOME/.audiolla-data

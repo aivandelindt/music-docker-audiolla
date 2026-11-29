@@ -19,7 +19,7 @@ docker run --rm -it \
   psyb0t/audiolla:latest
 ```
 
-On start the entrypoint downloads the Demucs checkpoints for every enabled Demucs engine into `/data/torch_cache/` (on the CPU image that is only `htdemucs`). Other engines fetch their weights the first time you call them. Keep the same `-v` mount and nothing is downloaded twice. [Deployment](deployment.md) covers the GPU image, restricting engines and what lives under `/data`.
+On start the entrypoint downloads the Demucs checkpoints for every enabled Demucs engine into `/data/torch_cache/` (by default all four Demucs bags: `htdemucs`, `htdemucs_ft`, `htdemucs_6s`, `mdx_extra`). Other engines fetch their weights the first time you call them. Keep the same `-v` mount and nothing is downloaded twice. [Deployment](deployment.md) covers the GPU image, restricting engines and what lives under `/data`.
 
 Wait for the health check:
 

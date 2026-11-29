@@ -54,6 +54,34 @@ def normalize_stem_name(name: str) -> str:
     return name.strip()
 
 
+def stems_alias_equal(a: str, b: str) -> bool:
+    """True if stem labels match, treating Other ↔ Instrumental as aliases.
+
+    MelBand Inst and some Demucs bags emit ``other`` for the instrumental
+    half; crate-dig Stage 1 asks for ``Instrumental``.
+    """
+    left = a.strip().lower()
+    right = b.strip().lower()
+    if left == right:
+        return True
+    return {left, right} <= {"other", "instrumental"}
+
+
+def promote_other_to_instrumental(
+    canon: dict[str, bytes],
+    required_stems: list[str] | None,
+) -> None:
+    """In-place: map Other → Instrumental when the ensemble asked for it."""
+    if not required_stems:
+        return
+    if (
+        "Instrumental" in required_stems
+        and "Instrumental" not in canon
+        and "Other" in canon
+    ):
+        canon["Instrumental"] = canon.pop("Other")
+
+
 def encode_wav_f32(
     samples: list[float] | tuple[float, ...],
     *,
@@ -143,9 +171,9 @@ def average_stem_dicts(
 
     normalized: list[dict[str, bytes]] = []
     for member in members:
-        normalized.append(
-            {normalize_stem_name(k): v for k, v in member.items()}
-        )
+        canon = {normalize_stem_name(k): v for k, v in member.items()}
+        promote_other_to_instrumental(canon, required_stems)
+        normalized.append(canon)
 
     stems = required_stems
     if stems is None:

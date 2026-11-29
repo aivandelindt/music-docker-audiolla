@@ -32,6 +32,7 @@ from .basic_pitch_engine import BasicPitchEngine
 from .chord_detect_engine import ChordDetectEngine
 from .deepfilter_engine import DeepFilterNetEngine
 from .demucs import DemucsEngine
+from .demucs_http import DemucsHttpEngine
 from .diarize_pyannote_engine import DiarizeEngine
 from .embed_engine import EmbedEngine
 from .ffmpeg_render import FfmpegRenderEngine
@@ -64,12 +65,20 @@ def build_engines(registry: dict[str, dict], device: str) -> dict[str, Any]:
     for slug, entry in registry.items():
         executor = entry.get("executor", "")
         if executor == "demucs":
-            out[slug] = DemucsEngine(
-                slug=slug,
-                entry=entry,
-                model_path=config.MODELS_DIR / slug,
-                device=device,
-            )
+            if config.DEMUCS_MLX_URL:
+                out[slug] = DemucsHttpEngine(
+                    slug=slug,
+                    entry=entry,
+                    base_url=config.DEMUCS_MLX_URL,
+                    timeout_seconds=config.DEMUCS_MLX_TIMEOUT_SECONDS,
+                )
+            else:
+                out[slug] = DemucsEngine(
+                    slug=slug,
+                    entry=entry,
+                    model_path=config.MODELS_DIR / slug,
+                    device=device,
+                )
             continue
         if executor == "matchering":
             out[slug] = MatcheringEngine(slug=slug, entry=entry)

@@ -71,12 +71,22 @@ RUN --mount=type=cache,target=/root/.cache/uv \
          python -c "import torch; assert torch.__version__ == '2.5.1+cpu', torch.__version__"; \
        fi
 
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential cargo \
+# Bookworm apt cargo is too old for sphn's Cargo.lock v4 (demucs v4.1.0).
+# sphn ships manylinux x86_64 wheels but not linux/aarch64, so arm64 builds
+# the sdist with maturin and needs a current Rust toolchain plus system Opus
+# (audiopus_sys otherwise builds a vendored Opus whose CMakeLists requires
+# CMake < 3.5, which modern CMake rejects).
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential curl pkg-config libopus-dev \
+    && curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+         | sh -s -- -y --default-toolchain 1.85.0 --profile minimal \
     && rm -rf /var/lib/apt/lists/*
+ENV PATH="/root/.cargo/bin:${PATH}"
 
 # 2) Heavy ML / DSP deps — CPU torch for demucs, hash-locked requirements.
 #    See scripts/heavy-deps-cpu.in / heavy-deps-cpu-arm64.in. Pins/licenses:
-#    demucs 4.0.1 (MIT), matchering 2.0.6 (GPL v3), pedalboard 0.9.20 (GPL v3),
+#    demucs v4.1.0 from https://github.com/adefossez/demucs (MIT; VCS, installed
+#    after the hashed set), matchering 2.0.6 (GPL v3), pedalboard 0.9.20 (GPL v3),
 #    pyloudnorm 0.1.1 (MIT), librosa 0.10.2 (ISC), sox 1.4.1 (BSD-3),
 #    torch/torchaudio 2.5.1(+cpu on amd64), numpy 2.1.3,
 #    soundfile 0.12.1, huggingface-hub 0.34.6.
@@ -85,20 +95,29 @@ COPY requirements-heavy-cpu.txt requirements-heavy-cpu-arm64.txt ./
 # with 2.x). Extract the full numpy block (with hashes) from the requirements
 # file and pass it as --override so uv accepts the constraint conflict.
 # Tensorflow exclusion prevents resolution of basic-pitch's optional dep.
+# Demucs is pinned to the adefossez GitHub tag; VCS lines have no wheel hash,
+# so strip them before --require-hashes and install from git afterward.
 RUN --mount=type=cache,target=/root/.cache/uv \
     HEAVY_REQ=requirements-heavy-cpu.txt; \
     if [ "$TARGETARCH" = "arm64" ]; then HEAVY_REQ=requirements-heavy-cpu-arm64.txt; fi; \
     python3 -c "import re,sys; txt=open(sys.argv[1]).read(); m=re.search(r'(numpy==[\d.]+(?:\s*\\\\\n\s+--hash=sha256:[a-f0-9]+)+)', txt); open('/tmp/np-override.txt','w').write(m.group(1).rstrip(' \\\\\n')+'\ntensorflow ; sys_platform == \"never\"\ntensorflow-cpu ; sys_platform == \"never\"\n') if m else sys.exit('numpy block not found')" "$HEAVY_REQ" && \
+    grep -vE '^demucs @ git\+' "$HEAVY_REQ" > /tmp/heavy-hashed.txt && \
     uv pip install --python /opt/torch-venv/bin/python --no-config \
         --extra-index-url https://download.pytorch.org/whl/cpu \
         --index-strategy unsafe-best-match \
         --require-hashes \
         --override /tmp/np-override.txt \
-        -r "$HEAVY_REQ" \
-    && python -c "import torch, torchaudio; assert torch.__version__ in ('2.5.1+cpu', '2.5.1'), torch.__version__; assert torchaudio.__version__ in ('2.5.1+cpu', '2.5.1'), torchaudio.__version__"
+        -r /tmp/heavy-hashed.txt \
+    && uv pip install --python /opt/torch-venv/bin/python --no-config \
+        "demucs @ git+https://github.com/adefossez/demucs.git@v4.1.0" \
+    && python -c "import torch, torchaudio, demucs; assert torch.__version__ in ('2.5.1+cpu', '2.5.1'), torch.__version__; assert torchaudio.__version__ in ('2.5.1+cpu', '2.5.1'), torchaudio.__version__; assert demucs.__version__ == '4.1.0', demucs.__version__"
 
-RUN apt-get purge -y --auto-remove build-essential cargo \
-    && rm -rf /root/.cache /tmp/np-override.txt
+RUN apt-get purge -y --auto-remove build-essential curl pkg-config \
+    && rm -rf /root/.cargo /root/.rustup /root/.cache /tmp/np-override.txt /tmp/heavy-hashed.txt
+# Keep libopus0 (shared lib) for runtime; drop -dev headers after the build.
+RUN apt-get purge -y --auto-remove libopus-dev \
+    && apt-get update && apt-get install -y --no-install-recommends libopus0 \
+    && rm -rf /var/lib/apt/lists/*
 
 # -----------------------------------------------------------------------------
 FROM dependencies AS runtime

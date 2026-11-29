@@ -1,0 +1,19 @@
+[project]
+name = "audiolla-demucs-mlx-daemon"
+version = "0.1.0"
+description = "Host-side Demucs-MLX Metal daemon for audiolla on Apple Silicon"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "demucs-mlx",
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "python-multipart>=0.0.12",
+  "numpy",
+  "soundfile",
+]
+
+# Not installed as a package into site-packages. From the repo root:
+#   pip install demucs-mlx fastapi 'uvicorn[standard]' python-multipart soundfile
+#   PYTHONPATH=. python -m audiolla_mlx.demucs_daemon
+# Package name is audiolla_mlx (not mlx) to avoid shadowing Apple's mlx.

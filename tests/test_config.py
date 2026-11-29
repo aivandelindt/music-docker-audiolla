@@ -160,6 +160,30 @@ def test_device_accepts_cuda_n(monkeypatch, fake_registry):
     assert cfg.DEVICE == "cuda:1"
 
 
+def test_demucs_mlx_url_default_empty(monkeypatch, fake_registry):
+    monkeypatch.delenv("AUDIOLLA_DEMUCS_MLX_URL", raising=False)
+    cfg = _reload_config(monkeypatch, fake_registry)
+    assert cfg.DEMUCS_MLX_URL == ""
+
+
+def test_demucs_mlx_url_accepts_http(monkeypatch, fake_registry):
+    cfg = _reload_config(
+        monkeypatch,
+        fake_registry,
+        AUDIOLLA_DEMUCS_MLX_URL="http://host.docker.internal:12436",
+    )
+    assert cfg.DEMUCS_MLX_URL == "http://host.docker.internal:12436"
+
+
+def test_demucs_mlx_url_rejects_garbage(monkeypatch, fake_registry):
+    with pytest.raises(ValueError, match="AUDIOLLA_DEMUCS_MLX_URL"):
+        _reload_config(
+            monkeypatch,
+            fake_registry,
+            AUDIOLLA_DEMUCS_MLX_URL="not-a-url",
+        )
+
+
 @pytest.mark.parametrize("raw,seconds", [("", 86400), ("24h", 86400), ("0", 0), ("0.5", 0.5)])
 def test_files_ttl(monkeypatch, fake_registry, raw, seconds):
     cfg = _reload_config(monkeypatch, fake_registry, AUDIOLLA_FILES_TTL=raw)

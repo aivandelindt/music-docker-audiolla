@@ -19,7 +19,7 @@ It wraps many open-source audio tools (Demucs, UVR through audio-separator, matc
 - **One FastAPI process.** `src/audiolla/server.py` builds the app, every REST route, the middleware stack, the idle-engine, job and file sweepers, the `/v1/catalog` table and the MCP mount. `python -m audiolla` (`src/audiolla/__main__.py`) configures logging and runs uvicorn on `0.0.0.0:8000`.
 - **Spec-first API.** `openapi.yaml` is the REST contract. `make generate` turns it into Pydantic models in `src/audiolla/schema/_generated.py`; `src/audiolla/schema/__init__.py` re-exports them and holds the either-or validators. The server serves `openapi.yaml` itself at `/openapi.json` (`_openapi_override`). See `.agents/rules/api-contract.md`.
 - **Configuration at import.** `src/audiolla/config.py` reads every `AUDIOLLA_*` variable when imported and raises `ValueError` on a bad value. `load_registry()` reads the engine registry (`AUDIOLLA_ENGINES_FILE`, default `/app/engines.json`), validates executors against `_VALID_EXECUTORS` and applies `AUDIOLLA_ENABLED_ENGINES`.
-- **Engines.** `engines.json` (CUDA image, 45 slugs) and `engines-cpu.json` (CPU image, 37 slugs) map a slug to an `executor` and its fields. `build_engines()` in `src/audiolla/engines/__init__.py` builds one object per slug; every engine extends `EngineBase` (`src/audiolla/engines/base.py`: lazy `get_model()`, per-engine lock, `unload(if_idle_for=...)`). Capability is duck-typed with the `is_*_engine()` predicates. Stateless DSP lives in `src/audiolla/audio.py` and needs no engine.
+- **Engines.** `engines.json` (CUDA image, 45 slugs) and `engines-cpu.json` (CPU image, 40 slugs) map a slug to an `executor` and its fields. `build_engines()` in `src/audiolla/engines/__init__.py` builds one object per slug; every engine extends `EngineBase` (`src/audiolla/engines/base.py`: lazy `get_model()`, per-engine lock, `unload(if_idle_for=...)`). Capability is duck-typed with the `is_*_engine()` predicates. Stateless DSP lives in `src/audiolla/audio.py` and needs no engine.
 - **Request flow.** Handlers validate the generated body model, call `validate_input_xor` / `validate_output_xor`, read input through `resolve_input` (`src/audiolla/input_resolver.py`: staged path or fetched URL), run the engine or `audio.py` function, and route the result through `_run_with_optional_job` to `write_output` (`src/audiolla/output_writer.py`: staging, `PUT` to `output_url`, or a background job).
 - **Staging and retention.** `src/audiolla/files.py` sanitizes paths and keeps them under `/data/files`. `src/audiolla/file_retention.py` deletes files older than `AUDIOLLA_FILES_TTL`; every `/v1/` request and job holds a shared `flock` on `/data/.files-cleanup.lock` and the sweep needs it exclusively, which also coordinates containers sharing `/data`.
 - **Outbound URLs.** `src/audiolla/fetch.py` applies `AUDIOLLA_FETCH_MODE` (default `disabled`), host lists, scheme list, private-address checks, manual redirects and the size cap to `file_url` and `output_url`.
@@ -27,7 +27,7 @@ It wraps many open-source audio tools (Demucs, UVR through audio-separator, matc
 - **Presets and pipelines.** `src/audiolla/pipeline.py` holds the 24-op table used by `/v1/pipeline`, `/v1/presets/{name}` and their MCP tools; `src/audiolla/presets.py` loads `presets/*.yaml` from `AUDIOLLA_PRESETS_DIR` (pipeline steps or `kind: multi_artifact` runners such as crate-dig via `cascade.py`).
 - **MCP.** `src/audiolla/mcp_server.py` builds a stateless FastMCP server (`build_mcp_server(engines=..., registry=..., presets=...)`) with 83 tools, mounted at `/v1/mcp`.
 - **Auth.** `BearerAuthMiddleware` (`src/audiolla/auth.py`) checks one optional token (`AUDIOLLA_AUTH_TOKEN`) for every route including `/v1/mcp`; `/healthz` and `OPTIONS` are exempt.
-- **Entrypoint.** `entrypoint.sh` mirrors `HF_TOKEN` and `HUGGINGFACE_TOKEN`, creates `/data` directories, validates `AUDIOLLA_ENABLED_ENGINES`, downloads the checkpoint of each enabled Demucs engine (`prefetch: "demucs"`) into `TORCH_HOME=/data/torch_cache`, then `exec`s the server. Other engines download weights on first use.
+- **Entrypoint.** `entrypoint.sh` mirrors `HF_TOKEN` and `HUGGINGFACE_TOKEN`, creates `/data` directories, validates `AUDIOLLA_ENABLED_ENGINES`, downloads the checkpoint of each enabled Demucs engine (`prefetch: "demucs"`) into `TORCH_HOME=/data/torch_cache` (skipped when `AUDIOLLA_DEMUCS_MLX_URL` is set), then `exec`s the server. Other engines download weights on first use.
 - **Agent integrations.** `.agents/skills/audiolla/` is the agent skill; `.agents/plugins/audiolla/` is the OpenClaw plugin, a Node launcher for `mcp-remote` against `$AUDIOLLA_URL/v1/mcp`; `.agents/.claude-plugin/` and `.agents/.codex-plugin/` hold the plugin manifests; `server.json` is the MCP Registry entry; `glama.json` is the Glama maintainer claim.
 
 Data flow:
@@ -78,6 +78,7 @@ client -> MCP slash rewrite -> request log -> bearer auth -> retention lease -> 
 | `scripts/` | `generate_models.sh`, `compile_heavy_deps.sh`, `bump_exclude_newer.sh`. Excluded from the Docker build context. |
 | `tests/` | Offline unit tests (`test_*.py`), `image_smoke.py`, and `tests/integration/` (pytest against a real container). |
 | `docs/` | Docusaurus guides published to GitHub Pages. The REST reference is generated from OpenAPI. `README.md` links to it. |
+| `audiolla_mlx/` | Host-only Apple Silicon Demucs-MLX Metal daemon (`demucs_daemon`). Named to avoid shadowing Apple’s `mlx`. Excluded from the Docker build context. |
 | `.agents/` | Skill, OpenClaw plugin, Claude and Codex plugin manifests, and these rules. Excluded from the Docker build context. |
 | `.github/workflows/` | `pipeline.yml` (lint, tests, images, badges, release, ClawHub and MCP Registry), `collaborators-only.yml`, `mirror-and-archive.yml`, `issue-pull.yml`. |
 | `server.json`, `glama.json` | MCP Registry entry and Glama claim. |
@@ -99,7 +100,7 @@ Every tool runs in the dev container (`Dockerfile.dev`, tag `psyb0t/audiolla-dev
 | `make check` | `lint`, then `test`. |
 | `make generate` | Regenerates `src/audiolla/schema/_generated.py` from `openapi.yaml`. |
 | `make build`, `make build-cuda`, `make build-all` | Builds the images, tagged `local`, `v<version>` and `latest` (`-cuda` suffix). `make build` uses `PLATFORM` (host arch by default: `linux/arm64` on Apple Silicon). |
-| `make run`, `make run-cuda` | Builds and runs the image on `PORT` (default 8000) with `~/.audiolla-data` as `/data`. |
+| `make run`, `make run-cpu`, `make run-mlx`, `make run-cuda` | Builds and runs on `PORT` (default 8000) with `~/.audiolla-data` as `/data`. On Darwin arm64, `make run` / `run-mlx` ensure the host Demucs-MLX daemon and set `AUDIOLLA_DEMUCS_MLX_URL`; `run-cpu` skips Metal. |
 | `make test-image` | Runs `tests/image_smoke.py` in the built CPU image (`DEVICE=cuda` for the CUDA image). |
 | `make test-integration` | `pytest tests/integration/` on the host; builds the CPU image unless `HARNESS_SKIP_BUILD=1` and spawns one container. |
 | `make pkg-add PKG=...`, `pkg-remove`, `pkg-update`, `pkg-upgrade` | Move `exclude-newer` to UTC midnight seven days ago, then change dependencies through uv. |
@@ -112,7 +113,7 @@ Every tool runs in the dev container (`Dockerfile.dev`, tag `psyb0t/audiolla-dev
 ## Project-specific landmines
 
 - **CI regenerates the schema.** The `code` job runs `make lint`, `make test` and `make generate`, and fails if generation changes any file. Commit `openapi.yaml` and `src/audiolla/schema/_generated.py` together (API6, API12).
-- **The two registries differ.** `htdemucs_ft`, `htdemucs_6s`, `mdx_extra` and the five generators exist only in `engines.json` (CUDA). A request for a slug the running registry lacks gets 404, not the `cuda_only` 400.
+- **The two registries differ.** The five generators exist only in `engines.json` (CUDA). Demucs bags `htdemucs_ft`, `htdemucs_6s` and `mdx_extra` ship in both registries (same `demucs -n` pretrained names). A request for a slug the running registry lacks gets 404, not the `cuda_only` 400.
 - **A missing engine is a 404.** Handlers do `ENGINES.get("<slug>")` and answer 404 `"<slug> engine not configured"`. `_require_engine()` (503) in `server.py` is never called.
 - **`server.py` has no `from __future__ import annotations` on purpose.** PEP 563 strings broke FastAPI's body detection for the generated models in v1.0.0 (comment at the top of `server.py`). Every other module has it.
 - **Some routes still bypass the contract.** `/v1/midi/compose`, `/v1/midi/generate` and `/v1/midi/drum` read a raw JSON body and take outputs from query parameters with `Form()` defaults, and return inline bytes when no output is given. See API1 to API4 for what the spec-first rule requires of new work.
@@ -156,3 +157,17 @@ Rules for every change: `.agents/rules/`. Read the area file before touching tha
 | `security.md` | `auth.py`, `files.py`, `file_retention.py`, `fetch.py`, `input_resolver.py`, `output_writer.py`, `jobs.py`, `logging.py`, the Dockerfiles, `.github/workflows/`, `.gitleaks.toml`, `THIRD_PARTY.md` |
 | `testing.md` | `tests/`, `tests/integration/` |
 | `docs-and-releases.md` | `README.md`, `docs/`, `CHANGELOG.md`, `.agents/skills/`, any version field, release tags |
+
+## Learned User Preferences
+
+- Keep design specs and implementation plans under `docs/` (for example `docs/superpowers/`), not outside the docs tree.
+- Prefer audiolla-native API features (dedicated routes, presets, MCP) over external UVR/CLI automation when both are options.
+- When shipping a feature, fill documentation gaps across guides, counts, troubleshooting, and skill/README — not only `engines.md` or CHANGELOG.
+
+## Learned Workspace Facts
+
+- Canonical GitHub repository is https://github.com/aivandelindt/music-docker-audiolla; published docs are https://aivandelindt.github.io/music-docker-audiolla/; Docker Hub image names remain `psyb0t/audiolla`.
+- On Darwin arm64, `make run` defaults to Metal Demucs offload (`scripts/demucs-mlx-daemon.sh` + `AUDIOLLA_DEMUCS_MLX_URL`). Use `make run-cpu` for in-container Torch Demucs. Apple Silicon Docker has no in-container CUDA/MPS.
+- Crate-dig Stage 2 needs `htdemucs_ft`; with Metal offload it hits the host daemon, otherwise Torch CPU (slow).
+- docker_mlx_cpp is the networking pattern (host Metal + `host.docker.internal`); its OpenAI gateway does not run Demucs. Use `audiolla_mlx.demucs_daemon`, not mlx-gateway.
+- In-image Demucs is installed from `adefossez/demucs` on GitHub (pinned tag, currently `v4.1.0`) after the hash-locked heavy requirements, not from the PyPI wheel.

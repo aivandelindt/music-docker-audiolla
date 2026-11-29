@@ -148,3 +148,8 @@ torch_cache/
 .agents/
 .telemetry/
 .testing/
+
+# Host-only Apple Silicon Metal Demucs daemon (never runs in Linux images)
+audiolla_mlx/
+mlx/
+docker-compose.mlx.example.yml

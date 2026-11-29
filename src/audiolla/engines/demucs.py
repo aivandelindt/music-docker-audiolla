@@ -1,6 +1,7 @@
-"""Demucs stem separation engine (adefossez/demucs, MIT license).
+"""Demucs stem separation engine (https://github.com/adefossez/demucs, MIT).
 
-Uses the lower-level demucs 4.0.1 API:
+Installed from the upstream Git tag ``v4.1.0`` (not the older PyPI wheel).
+Uses the lower-level demucs API:
   * ``demucs.pretrained.get_model(name)`` — loads htdemucs / htdemucs_ft /
     htdemucs_6s / mdx_extra. Downloads from ``dl.fbaipublicfiles.com`` on
     cold start; cached to ``$TORCH_HOME/hub/checkpoints/`` (entrypoint
@@ -16,8 +17,8 @@ Each call runs inside ``asyncio.to_thread`` so the event loop stays
 unblocked. The per-engine asyncio.Lock (in EngineBase) serialises GPU
 access within the process.
 
-``demucs.api.Separator`` does NOT exist in the released 4.0.1 wheel — it
-was added on the main branch later. Don't import it.
+``demucs.api.Separator`` exists in v4.1.0; this engine keeps the explicit
+``get_model`` / ``apply_model`` path for stable stem naming and device control.
 """
 
 from __future__ import annotations

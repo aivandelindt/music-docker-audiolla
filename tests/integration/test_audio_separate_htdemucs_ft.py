@@ -1,10 +1,8 @@
 """End-to-end test for ``POST /v1/audio/separate`` with ``engine=htdemucs_ft``.
 
-Demucs Hybrid Transformer fine-tuned (htdemucs_ft) — 4 sub-models, ~320
-MB of weights, marked ``cuda_only=true`` in engines.json. On CPU hosts
-the engine refuses to load and the route returns 422.
-
-Marked ``@pytest.mark.gpu`` — CPU-only pytest runs auto-skip.
+Demucs Hybrid Transformer fine-tuned (htdemucs_ft / ``demucs -n htdemucs_ft``)
+— bag of models, large weights. Runs on CPU too but is marked ``@pytest.mark.gpu``
+so CPU-only pytest runs auto-skip (too slow for the default harness).
 """
 
 from __future__ import annotations

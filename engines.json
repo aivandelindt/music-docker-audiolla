@@ -12,8 +12,7 @@
       "variant": "htdemucs_ft",
       "stems": ["drums", "bass", "other", "vocals"],
       "prefetch": "demucs",
-      "cuda_only": true,
-      "description": "htdemucs fine-tuned — 4 stems, highest quality, ~4x slower (CUDA-only at usable speed)"
+      "description": "htdemucs fine-tuned (demucs -n htdemucs_ft) — 4 stems, highest quality, ~4x slower than htdemucs"
     },
     "htdemucs_6s": {
       "executor": "demucs",

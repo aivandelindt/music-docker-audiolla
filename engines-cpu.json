@@ -7,6 +7,27 @@
       "prefetch": "demucs",
       "description": "Hybrid Transformer Demucs — 4 stems, CPU-only build (slow on long tracks)"
     },
+    "htdemucs_ft": {
+      "executor": "demucs",
+      "variant": "htdemucs_ft",
+      "stems": ["drums", "bass", "other", "vocals"],
+      "prefetch": "demucs",
+      "description": "htdemucs fine-tuned (demucs -n htdemucs_ft) — 4 stems, highest quality, ~4x slower on CPU"
+    },
+    "htdemucs_6s": {
+      "executor": "demucs",
+      "variant": "htdemucs_6s",
+      "stems": ["drums", "bass", "other", "vocals", "guitar", "piano"],
+      "prefetch": "demucs",
+      "description": "htdemucs 6-stem (demucs -n htdemucs_6s) — adds guitar and piano; slow on CPU"
+    },
+    "mdx_extra": {
+      "executor": "demucs",
+      "variant": "mdx_extra",
+      "stems": ["drums", "bass", "other", "vocals"],
+      "prefetch": "demucs",
+      "description": "MDX-Net extra (demucs -n mdx_extra) — 4 stems; slow on CPU"
+    },
     "matchering": {
       "executor": "matchering",
       "description": "Reference-based automatic mastering (matchering 2.0.6, GPL v3)"

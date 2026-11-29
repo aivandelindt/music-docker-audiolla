@@ -24,6 +24,7 @@ from typing import Any
 
 from .. import config
 from ..audio import AudioConversionError, encode_audio
+from ..ensemble import stems_alias_equal
 from .base import EngineBase
 
 
@@ -282,8 +283,11 @@ class UVRSeparatorEngine(EngineBase):
                 stem_name = _extract_stem_name(abs_path)
                 if stem_name is None:
                     continue
-                if stems and stem_name not in stems:
-                    continue
+                if stems:
+                    matched = _match_requested_stem(stem_name, stems)
+                    if matched is None:
+                        continue
+                    stem_name = matched
                 audio_bytes, _ = encode_audio(abs_path, output_format)
                 result[stem_name] = audio_bytes
 
@@ -306,6 +310,14 @@ _STEM_RE = re.compile(r"\(([^()]+)\)")
 def _extract_stem_name(filepath: str) -> str | None:
     matches = _STEM_RE.findall(os.path.basename(filepath))
     return matches[-1] if matches else None
+
+
+def _match_requested_stem(stem_name: str, stems: list[str]) -> str | None:
+    """Return the requested stem label if ``stem_name`` matches it."""
+    for wanted in stems:
+        if stems_alias_equal(stem_name, wanted):
+            return wanted
+    return None
 
 
 def _find_stem_file(files: list[str], stem_name: str) -> str | None:
