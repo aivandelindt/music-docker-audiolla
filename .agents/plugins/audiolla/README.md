@@ -1,7 +1,7 @@
 # @psyb0t/audiolla
 
 An OpenClaw/MCP plugin that connects your agent to a self-hosted
-[audiolla](https://github.com/psyb0t/docker-audiolla) audio-production API
+[audiolla](https://github.com/aivandelindt/music-docker-audiolla) audio-production API
 over the [Model Context Protocol](https://modelcontextprotocol.io).
 
 audiolla already serves a Streamable-HTTP MCP endpoint at `/v1/mcp`. This
@@ -12,7 +12,7 @@ instance and authenticates with your bearer token when the server requires one.
 
 > audiolla is **self-hosted**. This plugin does not ship the audio engines —
 > it connects to an audiolla server that **you** run. See the
-> [audiolla repo](https://github.com/psyb0t/docker-audiolla) to stand one up.
+> [audiolla repo](https://github.com/aivandelindt/music-docker-audiolla) to stand one up.
 
 ## Tools
 
@@ -30,7 +30,7 @@ inspect / transform / render / humanize / quantize, drum pattern generation,
 AudioSet tagging, CLAP embeddings/similarity/classification, ID3/Vorbis/FLAC
 metadata read/write, curated server-side workflow presets, ad-hoc op
 pipelines, and text-to-music/SFX generation. See the
-[audiolla skill](https://github.com/psyb0t/docker-audiolla/tree/main/.agents/skills/audiolla)
+[audiolla skill](https://github.com/aivandelindt/music-docker-audiolla/tree/main/.agents/skills/audiolla)
 or `GET /v1/catalog` on your running instance for the full, current tool
 surface.
 

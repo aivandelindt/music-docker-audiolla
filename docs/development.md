@@ -12,14 +12,14 @@ Everything runs through `make`, and almost everything runs inside a throwaway de
 
 | Path | What |
 | --- | --- |
-| [src/audiolla/](https://github.com/psyb0t/docker-audiolla/tree/main/src/audiolla) | The server: `server.py` (routes), `mcp_server.py` (MCP tools), `engines/`, `audio.py`, `schema/` and the support modules described in [architecture](architecture.md). |
-| [openapi.yaml](https://github.com/psyb0t/docker-audiolla/blob/main/openapi.yaml) | The REST API contract. |
-| [engines.json](https://github.com/psyb0t/docker-audiolla/blob/main/engines.json), [engines-cpu.json](https://github.com/psyb0t/docker-audiolla/blob/main/engines-cpu.json) | Engine registries for the CUDA and CPU images. |
-| [presets/](https://github.com/psyb0t/docker-audiolla/tree/main/presets) | Shipped preset workflows. |
-| [tests/](https://github.com/psyb0t/docker-audiolla/tree/main/tests) | Offline unit tests, `image_smoke.py`, and the Docker-based `integration/` suite. |
-| [scripts/](https://github.com/psyb0t/docker-audiolla/tree/main/scripts) | Model generation, dependency lock compilation and the `exclude-newer` bump. |
+| [src/audiolla/](https://github.com/aivandelindt/music-docker-audiolla/tree/main/src/audiolla) | The server: `server.py` (routes), `mcp_server.py` (MCP tools), `engines/`, `audio.py`, `schema/` and the support modules described in [architecture](architecture.md). |
+| [openapi.yaml](https://github.com/aivandelindt/music-docker-audiolla/blob/main/openapi.yaml) | The REST API contract. |
+| [engines.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines.json), [engines-cpu.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines-cpu.json) | Engine registries for the CUDA and CPU images. |
+| [presets/](https://github.com/aivandelindt/music-docker-audiolla/tree/main/presets) | Shipped preset workflows. |
+| [tests/](https://github.com/aivandelindt/music-docker-audiolla/tree/main/tests) | Offline unit tests, `image_smoke.py`, and the Docker-based `integration/` suite. |
+| [scripts/](https://github.com/aivandelindt/music-docker-audiolla/tree/main/scripts) | Model generation, dependency lock compilation and the `exclude-newer` bump. |
 | `Dockerfile`, `Dockerfile.cuda`, `Dockerfile.dev` | CPU image, CUDA image, and the light dev image the Makefile runs tools in. |
-| [docs/](https://github.com/psyb0t/docker-audiolla/tree/main/docs) | This site. |
+| [docs/](https://github.com/aivandelindt/music-docker-audiolla/tree/main/docs) | This site. |
 
 ## Everyday commands
 
@@ -48,7 +48,7 @@ The integration suite reads these variables: `HARNESS_GPU=1` for the CUDA tests,
 
 ## Changing the API
 
-The REST contract is [openapi.yaml](https://github.com/psyb0t/docker-audiolla/blob/main/openapi.yaml). Request and response models are generated from it, never written by hand:
+The REST contract is [openapi.yaml](https://github.com/aivandelindt/music-docker-audiolla/blob/main/openapi.yaml). Request and response models are generated from it, never written by hand:
 
 1. Edit the path and its schemas in `openapi.yaml`, reusing shared components such as `BaseAudioInputRequest` and `BaseAudioOutputRequest` with `$ref`.
 2. Run `make generate`. It runs `scripts/generate_models.sh` (datamodel-code-generator) in the dev container and rewrites `src/audiolla/schema/_generated.py`.
@@ -92,13 +92,13 @@ The amd64 CPU and CUDA images build on Torchbase pinned by digest; override with
 
 ## CI and releases
 
-[.github/workflows/pipeline.yml](https://github.com/psyb0t/docker-audiolla/blob/main/.github/workflows/pipeline.yml) runs on branch pushes and `v*` tags:
+[.github/workflows/pipeline.yml](https://github.com/aivandelindt/music-docker-audiolla/blob/main/.github/workflows/pipeline.yml) runs on branch pushes and `v*` tags:
 
 - every branch: `make lint`, `make test`, and `make generate`, which fails the run if the committed `src/audiolla/schema/_generated.py` does not match `openapi.yaml`;
 - `main`: also builds both images, scans them with Grype, and pushes `:latest`, `:latest-cuda`, `:sha-<commit>` and `:sha-<commit>-cuda`;
 - a `v*` tag: waits for that commit's `main` run to pass, re-tags the same image digests as `vX.Y.Z` and `vX.Y.Z-cuda` without rebuilding, creates the GitHub release, then publishes the skill and plugin to ClawHub and `server.json` to the MCP Registry.
 
-The version lives in `pyproject.toml`. The [CHANGELOG](https://github.com/psyb0t/docker-audiolla/blob/main/CHANGELOG.md) states the versioning policy.
+The version lives in `pyproject.toml`. The [CHANGELOG](https://github.com/aivandelindt/music-docker-audiolla/blob/main/CHANGELOG.md) states the versioning policy.
 
 ## Docs
 

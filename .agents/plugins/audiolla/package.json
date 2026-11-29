@@ -15,13 +15,13 @@
   ],
   "license": "MIT",
   "author": "psyb0t",
-  "homepage": "https://github.com/psyb0t/docker-audiolla",
+  "homepage": "https://github.com/aivandelindt/music-docker-audiolla",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/psyb0t/docker-audiolla.git"
+    "url": "git+https://github.com/aivandelindt/music-docker-audiolla.git"
   },
   "bugs": {
-    "url": "https://github.com/psyb0t/docker-audiolla/issues"
+    "url": "https://github.com/aivandelindt/music-docker-audiolla/issues"
   },
   "keywords": [
     "mcp",

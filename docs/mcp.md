@@ -6,7 +6,7 @@ nav_order: 18
 
 # MCP server
 
-audiolla runs a [Model Context Protocol](https://modelcontextprotocol.io) server at `/v1/mcp` on the same port as the REST API. Point an MCP client at it and the agent gets the audio tools as callable functions: stem separation, chord detection, MIDI transcription, diarization, MIDI composition, tag editing, job control and file staging. The server is built in [`src/audiolla/mcp_server.py`](https://github.com/psyb0t/docker-audiolla/blob/main/src/audiolla/mcp_server.py).
+audiolla runs a [Model Context Protocol](https://modelcontextprotocol.io) server at `/v1/mcp` on the same port as the REST API. Point an MCP client at it and the agent gets the audio tools as callable functions: stem separation, chord detection, MIDI transcription, diarization, MIDI composition, tag editing, job control and file staging. The server is built in [`src/audiolla/mcp_server.py`](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/mcp_server.py).
 
 ## Connecting
 
@@ -59,7 +59,7 @@ MCP tools run inline. There is no `async_job` option on MCP; long generations or
 | `get_file` | Returns `{path, size}` for a staged file. It does not return the content; download it with `GET /v1/files/<path>`. Files over `AUDIOLLA_MAX_UPLOAD_BYTES` are refused. |
 | `delete_file` | Deletes a staged file. |
 
-Paths go through the same sanitizer as REST (`sanitize_path` and `resolve_under` in [`src/audiolla/files.py`](https://github.com/psyb0t/docker-audiolla/blob/main/src/audiolla/files.py)), so they cannot leave the staging area.
+Paths go through the same sanitizer as REST (`sanitize_path` and `resolve_under` in [`src/audiolla/files.py`](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/files.py)), so they cannot leave the staging area.
 
 ## Tools
 

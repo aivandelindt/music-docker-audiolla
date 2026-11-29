@@ -1,11 +1,11 @@
 # audiolla
 
-[![CI](https://github.com/psyb0t/docker-audiolla/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/psyb0t/docker-audiolla/actions/workflows/pipeline.yml)
-[![version](https://raw.githubusercontent.com/psyb0t/docker-audiolla/badges/version.svg)](https://github.com/psyb0t/docker-audiolla/releases)
-[![license](https://raw.githubusercontent.com/psyb0t/docker-audiolla/badges/license.svg)](LICENSE)
+[![CI](https://github.com/aivandelindt/music-docker-audiolla/actions/workflows/pipeline.yml/badge.svg?branch=main)](https://github.com/aivandelindt/music-docker-audiolla/actions/workflows/pipeline.yml)
+[![version](https://raw.githubusercontent.com/aivandelindt/music-docker-audiolla/badges/version.svg)](https://github.com/aivandelindt/music-docker-audiolla/releases)
+[![license](https://raw.githubusercontent.com/aivandelindt/music-docker-audiolla/badges/license.svg)](LICENSE)
 [![Docker Pulls](https://img.shields.io/docker/pulls/psyb0t/audiolla?style=flat-square)](https://hub.docker.com/r/psyb0t/audiolla)
 
-**Thirty-five audio engines. One port. Zero cloud. Fire-and-forget async jobs. Webhooks.**
+**Forty-five audio engines. One port. Zero cloud. Fire-and-forget async jobs. Webhooks.**
 
 You needed Demucs for stems. Then librosa for BPM and key. Then basic-pitch for MIDI transcription. Then pyannote for speaker diarization. Then DeepFilterNet for speech enhancement. Then you spent three days debugging Python version conflicts and now you hate everything.
 
@@ -30,7 +30,7 @@ No account. No subscription. No per-minute billing. No vendor lock-in. `docker r
 
 | | |
 |--|--|
-| **Stems and restoration** | Demucs (4 and 6 stems), UVR BS-Roformer and MelBand Roformer (de-reverb, de-echo, de-noise, karaoke, vocals), HPSS, remix, declip, dehum, spectral noise reduction |
+| **Stems and restoration** | Demucs (4 and 6 stems), UVR BS-Roformer and MelBand Roformer (de-reverb, de-echo, de-noise, karaoke, vocals), crate-digging cascade (studio 10+ stems), HPSS, remix, declip, dehum, spectral noise reduction |
 | **Mastering and effects** | matchering reference mastering, pedalboard chains, 24 pedalboard effects, SoX transforms, multiband compression, transient shaping, de-essing, sidechain ducking, convolution reverb, EQ, pan, stereo width, mid/side |
 | **Analysis** | BPM, key, chords, LUFS, loudness curves, beats, onsets, melody, segments, silence, fingerprints, AudioSet tags, CLAP embeddings and zero-shot labels, clipping, stereo field, loop points, DJ prep |
 | **Speech** | DeepFilterNet enhancement, silero-vad voice activity, pyannote speaker diarization |
@@ -56,9 +56,9 @@ docker run --rm -it --gpus all \
   psyb0t/audiolla:latest-cuda
 ```
 
-Demucs weights download at container startup for the enabled Demucs engines and cache in `/data/torch_cache/`. Other models download on first use into `/data`. Same `-v` mount next time and they're already there. The CPU image carries 27 engines; the CUDA image adds the bigger Demucs variants and the generators for 35.
+Demucs weights download at container startup for the enabled Demucs engines and cache in `/data/torch_cache/`. Other models download on first use into `/data`. Same `-v` mount next time and they're already there. The CPU image carries 37 engines; the CUDA image adds the bigger Demucs variants and the generators for 45.
 
-Going beyond localhost? Set `AUDIOLLA_AUTH_TOKEN` first and read the [security page](https://psyb0t.github.io/docker-audiolla/security/).
+Going beyond localhost? Set `AUDIOLLA_AUTH_TOKEN` first and read the [security page](https://aivandelindt.github.io/music-docker-audiolla/security/).
 
 ## Quick start
 
@@ -76,26 +76,26 @@ curl --fail-with-body -X POST \
   http://localhost:8000/v1/audio/analyze
 ```
 
-For a full run from audio to isolated vocals and MIDI, see [Getting started](https://psyb0t.github.io/docker-audiolla/getting-started/).
+For a full run from audio to isolated vocals and MIDI, see [Getting started](https://aivandelindt.github.io/music-docker-audiolla/getting-started/).
 
 ## Documentation
 
-The full documentation lives at **[psyb0t.github.io/docker-audiolla](https://psyb0t.github.io/docker-audiolla/)**.
+The full documentation lives at **[aivandelindt.github.io/music-docker-audiolla](https://aivandelindt.github.io/music-docker-audiolla/)**.
 
 | Section | What's there |
 | --- | --- |
-| [Getting started](https://psyb0t.github.io/docker-audiolla/getting-started/) | First request end to end, and the input and output rules every endpoint shares |
-| [Deployment](https://psyb0t.github.io/docker-audiolla/deployment/) | Images and tags, the `/data` layout, GPUs, Hugging Face tokens, upgrades |
-| [Configuration](https://psyb0t.github.io/docker-audiolla/configuration/) | Every environment variable |
-| [Files and remote URLs](https://psyb0t.github.io/docker-audiolla/files/) | Staging, retention, S3-style presigned URLs, the fetch policy |
-| [Engines](https://psyb0t.github.io/docker-audiolla/engines/) | Every engine, which image has it, model licenses, loading and unloading |
-| [REST API reference](https://psyb0t.github.io/docker-audiolla/api/) | Every endpoint and field, from [openapi.yaml](openapi.yaml) |
-| [MCP server](https://psyb0t.github.io/docker-audiolla/mcp/) | The 82 MCP tools and how to connect |
-| [Security](https://psyb0t.github.io/docker-audiolla/security/) | Auth, outbound requests, logs, what to set before exposing it |
-| [Troubleshooting](https://psyb0t.github.io/docker-audiolla/troubleshooting/) | Exact error messages, causes and fixes |
-| [Development](https://psyb0t.github.io/docker-audiolla/development/) | Makefile, tests, code generation, dependency locks, CI |
+| [Getting started](https://aivandelindt.github.io/music-docker-audiolla/getting-started/) | First request end to end, and the input and output rules every endpoint shares |
+| [Deployment](https://aivandelindt.github.io/music-docker-audiolla/deployment/) | Images and tags, the `/data` layout, GPUs, Hugging Face tokens, upgrades |
+| [Configuration](https://aivandelindt.github.io/music-docker-audiolla/configuration/) | Every environment variable |
+| [Files and remote URLs](https://aivandelindt.github.io/music-docker-audiolla/files/) | Staging, retention, S3-style presigned URLs, the fetch policy |
+| [Engines](https://aivandelindt.github.io/music-docker-audiolla/engines/) | Every engine, which image has it, model licenses, loading and unloading |
+| [REST API reference](https://aivandelindt.github.io/music-docker-audiolla/api/) | Every endpoint and field, from [openapi.yaml](openapi.yaml) |
+| [MCP server](https://aivandelindt.github.io/music-docker-audiolla/mcp/) | The 83 MCP tools and how to connect |
+| [Security](https://aivandelindt.github.io/music-docker-audiolla/security/) | Auth, outbound requests, logs, what to set before exposing it |
+| [Troubleshooting](https://aivandelindt.github.io/music-docker-audiolla/troubleshooting/) | Exact error messages, causes and fixes |
+| [Development](https://aivandelindt.github.io/music-docker-audiolla/development/) | Makefile, tests, code generation, dependency locks, CI |
 
-Feature guides: [separation and restoration](https://psyb0t.github.io/docker-audiolla/separation-and-restoration/), [mastering and effects](https://psyb0t.github.io/docker-audiolla/mastering-and-effects/), [analysis](https://psyb0t.github.io/docker-audiolla/analysis/), [speech](https://psyb0t.github.io/docker-audiolla/speech/), [editing](https://psyb0t.github.io/docker-audiolla/editing/), [generation](https://psyb0t.github.io/docker-audiolla/generation/), [MIDI](https://psyb0t.github.io/docker-audiolla/midi/), [presets and pipelines](https://psyb0t.github.io/docker-audiolla/workflows/), [async jobs](https://psyb0t.github.io/docker-audiolla/jobs/).
+Feature guides: [separation and restoration](https://aivandelindt.github.io/music-docker-audiolla/separation-and-restoration/), [mastering and effects](https://aivandelindt.github.io/music-docker-audiolla/mastering-and-effects/), [analysis](https://aivandelindt.github.io/music-docker-audiolla/analysis/), [speech](https://aivandelindt.github.io/music-docker-audiolla/speech/), [editing](https://aivandelindt.github.io/music-docker-audiolla/editing/), [generation](https://aivandelindt.github.io/music-docker-audiolla/generation/), [MIDI](https://aivandelindt.github.io/music-docker-audiolla/midi/), [presets and pipelines](https://aivandelindt.github.io/music-docker-audiolla/workflows/), [async jobs](https://aivandelindt.github.io/music-docker-audiolla/jobs/).
 
 ## Agents and MCP
 
@@ -106,7 +106,7 @@ claude plugin marketplace add psyb0t/agents
 claude plugin install audiolla@psyb0t
 ```
 
-The [agent integrations page](https://psyb0t.github.io/docker-audiolla/agent-integrations/) covers Codex, OpenClaw and the stdio bridge. The [skill](.agents/skills/audiolla) also works in any agent that reads `.agents/skills/`, such as [peen](https://github.com/psyb0t/peen).
+The [agent integrations page](https://aivandelindt.github.io/music-docker-audiolla/agent-integrations/) covers Codex, OpenClaw and the stdio bridge. The [skill](.agents/skills/audiolla) also works in any agent that reads `.agents/skills/`, such as [peen](https://github.com/psyb0t/peen).
 
 ## Build and dev
 
@@ -120,7 +120,7 @@ make docs         # build the docs site into .testing/docs-site
 make help         # everything else
 ```
 
-The host needs `docker`, `make` and `git`. [Development](https://psyb0t.github.io/docker-audiolla/development/) has the details, and [CHANGELOG.md](CHANGELOG.md) has the release history.
+The host needs `docker`, `make` and `git`. [Development](https://aivandelindt.github.io/music-docker-audiolla/development/) has the details, and [CHANGELOG.md](CHANGELOG.md) has the release history.
 
 ## Sponsor
 
@@ -132,4 +132,4 @@ The host needs `docker`, `make` and `git`. [Development](https://psyb0t.github.i
 
 [WTFPL](LICENSE).
 
-matchering and pedalboard are GPL v3. Fine for self-hosted use. Distributing the image as a product needs a GPL compliance review. [THIRD_PARTY.md](THIRD_PARTY.md) lists the bundled third-party components. Model weights download at runtime under their own licenses, and MusicGen's are non-commercial; the [engines page](https://psyb0t.github.io/docker-audiolla/engines/#weights-and-licenses) has the per-model terms.
+matchering and pedalboard are GPL v3. Fine for self-hosted use. Distributing the image as a product needs a GPL compliance review. [THIRD_PARTY.md](THIRD_PARTY.md) lists the bundled third-party components. Model weights download at runtime under their own licenses, and MusicGen's are non-commercial; the [engines page](https://aivandelindt.github.io/music-docker-audiolla/engines/#weights-and-licenses) has the per-model terms.

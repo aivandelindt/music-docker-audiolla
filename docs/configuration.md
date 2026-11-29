@@ -6,9 +6,9 @@ nav_order: 4
 
 # Configuration
 
-audiolla reads its settings from environment variables once, at startup, in [src/audiolla/config.py](https://github.com/psyb0t/docker-audiolla/blob/main/src/audiolla/config.py). A value it cannot parse stops the server with an error naming the variable; it never falls back to the default. Changing a setting means restarting the container.
+audiolla reads its settings from environment variables once, at startup, in [src/audiolla/config.py](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/config.py). A value it cannot parse stops the server with an error naming the variable; it never falls back to the default. Changing a setting means restarting the container.
 
-Pass them with `-e NAME=value` or `--env-file`. [.env.example](https://github.com/psyb0t/docker-audiolla/blob/main/.env.example) lists them all; copy it before you put a token in it, and never commit the copy.
+Pass them with `-e NAME=value` or `--env-file`. [.env.example](https://github.com/aivandelindt/music-docker-audiolla/blob/main/.env.example) lists them all; copy it before you put a token in it, and never commit the copy.
 
 Durations accept plain seconds (`600`, `0.5`) or Go-style strings (`10m`, `1h30m`, `90s`).
 

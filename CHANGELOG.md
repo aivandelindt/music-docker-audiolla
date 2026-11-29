@@ -7,7 +7,7 @@ docs / build / fixes only.
 
 ## [Unreleased]
 
-- Add studio crate-digging cascade: `POST /v1/audio/crate-dig`, preset `crate-digging`, MCP tool `crate_dig`, plus Roformer/SCNet/DrumSep registry engines and Stage-3 de-bleed.
+- Add studio crate-digging cascade: `POST /v1/audio/crate-dig`, preset `crate-digging`, MCP tool `crate_dig`, plus Roformer/SCNet/DrumSep registry engines and Stage-3 de-bleed. Engine counts are now 37 (CPU) / 45 (CUDA); docs, skill and MCP count (83) cover the cascade, multi-artifact presets and Stage-2 `htdemucs_ft` CUDA requirement.
 
 - Publish the CPU image as a multi-arch manifest (`linux/amd64` and `linux/arm64`) so Docker Desktop on Apple Silicon runs natively without Rosetta. The CUDA image stays `linux/amd64` only. Arm64 uses the same Python 3.12 / Torch 2.5.1 stack from slim-bookworm with `requirements-heavy-cpu-arm64.txt` because Torchbase is amd64-only today.
 
@@ -28,7 +28,7 @@ docs / build / fixes only.
 
 Documentation site, a release pipeline that promotes tested images, lint that passes, and funding links. REST and MCP request shapes are unchanged.
 
-- The documentation now lives at https://psyb0t.github.io/docker-audiolla/, built by GitHub Pages from `docs/`. The API reference page is generated from `openapi.yaml` and lists all 94 operations; task pages cover getting started, files, workflows, jobs, every engine family, MCP, configuration, deployment and security. The README is a short summary that links there with full URLs, so the links also work on Docker Hub. `make docs` builds the site locally.
+- The documentation now lives at https://aivandelindt.github.io/music-docker-audiolla/, built by GitHub Pages from `docs/`. The API reference page is generated from `openapi.yaml` and lists all 94 operations; task pages cover getting started, files, workflows, jobs, every engine family, MCP, configuration, deployment and security. The README is a short summary that links there with full URLs, so the links also work on Docker Hub. `make docs` builds the site locally.
 - Doc and skill corrections found while writing the site: 35 engines in the CUDA image and 27 in the CPU image, where the CUDA-only ones answer 404; MIDI compose, generate and drum take output options as query parameters; mix and concat take `file_paths` or `file_urls`; pitch correction shifts the whole file by one amount; staging uploads are raw bytes, not multipart; the skill uses `AUDIOLLA_AUTH_TOKEN`, the variable the server reads, and counts 18 catalog categories and 82 MCP tools.
 - The pipeline runs `make lint`, `make test` and a `make generate` drift check on every push before any image is built. A `main` push also tags the images `:sha-<commit>`, and a `v*` tag waits for that commit's `main` run to pass, then promotes the same images to the release tag instead of rebuilding them. The GitHub release, ClawHub and the MCP Registry publish after the promotion.
 - `make lint` passes: long lines, unused imports and the mypy errors in first-party code are fixed without changing behaviour. The model generator no longer writes a timestamp, so `make generate` is repeatable, and enum fields default to enum members.

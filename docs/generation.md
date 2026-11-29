@@ -22,7 +22,7 @@ Generation has no input file. The body is a prompt plus the usual output fields:
 | [Riffusion](/reference/generate-riffusion/) | `riffusion/riffusion-model-v1` | CreativeML OpenRAIL-M (commercial use allowed within its use restrictions) | 30, but one pass yields about 5 s | 22.05 kHz mono, lo-fi and loop-friendly | about 3 GB |
 | [AudioLDM 2](/reference/generate-audio-ldm-2/) | `cvssp/audioldm2` | CC-BY 4.0 (commercial use allowed, no opt-in) | 30 | 16 kHz mono. Ambience, foley, animal, mechanical and impact sounds | about 8 to 10 GB with CPU offload |
 
-The VRAM figures come from the engine notes in [`src/audiolla/engines/music_gen.py`](https://github.com/psyb0t/docker-audiolla/blob/main/src/audiolla/engines/music_gen.py), not from a benchmark. Loading a generator unloads every other loaded engine first.
+The VRAM figures come from the engine notes in [`src/audiolla/engines/music_gen.py`](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/engines/music_gen.py), not from a benchmark. Loading a generator unloads every other loaded engine first.
 
 Read each model's licence before you use the output commercially. AudioLDM 2 is the one generator here that allows commercial use with no flag and no revenue threshold.
 

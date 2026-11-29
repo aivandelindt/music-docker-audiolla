@@ -18,9 +18,9 @@ docker run -d --rm --name audiolla \
   psyb0t/audiolla:latest
 ```
 
-The CPU image has 27 engines. It lacks `htdemucs_ft`, `htdemucs_6s`, `mdx_extra` and the five text-to-audio generators, which return 404 there.
+The CPU image has 37 engines. It lacks `htdemucs_ft`, `htdemucs_6s`, `mdx_extra` and the five text-to-audio generators, which return 404 there. Crate-dig Stage 2 needs `htdemucs_ft`, so `/v1/audio/crate-dig` fails on CPU with that 404.
 
-CUDA image (all 35 engines), GPU-accelerated:
+CUDA image (all 45 engines), GPU-accelerated:
 
 ```bash
 docker run -d --rm --name audiolla \
@@ -245,7 +245,7 @@ audiolla has no built-in TLS or reverse-proxy support. For public access:
 If you want to build the image yourself instead of pulling:
 
 ```bash
-git clone https://github.com/psyb0t/docker-audiolla
+git clone https://github.com/aivandelindt/music-docker-audiolla
 cd docker-audiolla
 make build         # CPU image
 make build-cuda    # CUDA image

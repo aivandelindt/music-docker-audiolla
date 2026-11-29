@@ -12,8 +12,8 @@ audiolla ships as two Docker images built from the same source. This page covers
 
 | Image | Built from | Device | Engine registry |
 | --- | --- | --- | --- |
-| `psyb0t/audiolla:latest` | [Dockerfile](https://github.com/psyb0t/docker-audiolla/blob/main/Dockerfile) | CPU | [engines-cpu.json](https://github.com/psyb0t/docker-audiolla/blob/main/engines-cpu.json), 27 engines |
-| `psyb0t/audiolla:latest-cuda` | [Dockerfile.cuda](https://github.com/psyb0t/docker-audiolla/blob/main/Dockerfile.cuda) | NVIDIA GPU | [engines.json](https://github.com/psyb0t/docker-audiolla/blob/main/engines.json), 35 engines |
+| `psyb0t/audiolla:latest` | [Dockerfile](https://github.com/aivandelindt/music-docker-audiolla/blob/main/Dockerfile) | CPU | [engines-cpu.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines-cpu.json), 37 engines |
+| `psyb0t/audiolla:latest-cuda` | [Dockerfile.cuda](https://github.com/aivandelindt/music-docker-audiolla/blob/main/Dockerfile.cuda) | NVIDIA GPU | [engines.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines.json), 45 engines |
 
 Every release is also tagged `vX.Y.Z` and `vX.Y.Z-cuda`, and every build of `main` is tagged `sha-<commit>` and `sha-<commit>-cuda`. The CPU image is a multi-arch manifest (`linux/amd64` and `linux/arm64`); the CUDA image is `linux/amd64` only. On Apple Silicon, Docker Desktop pulls the native arm64 CPU image (still CPU-only — Metal/MPS is not available inside Linux containers).
 
@@ -40,7 +40,7 @@ docker run -d --name audiolla \
 
 The examples publish the port on loopback only. Read [Security](security.md) before you publish it anywhere else, and set `AUDIOLLA_AUTH_TOKEN` if you do.
 
-The CPU image sets `AUDIOLLA_DEVICE=cpu` and the CUDA image sets `AUDIOLLA_DEVICE=cuda`. Pass `-e AUDIOLLA_DEVICE=cuda:1` to pick a GPU. All settings are environment variables; [Configuration](configuration.md) lists them, and [.env.example](https://github.com/psyb0t/docker-audiolla/blob/main/.env.example) is a starting point for `docker run --env-file`.
+The CPU image sets `AUDIOLLA_DEVICE=cpu` and the CUDA image sets `AUDIOLLA_DEVICE=cuda`. Pass `-e AUDIOLLA_DEVICE=cuda:1` to pick a GPU. All settings are environment variables; [Configuration](configuration.md) lists them, and [.env.example](https://github.com/aivandelindt/music-docker-audiolla/blob/main/.env.example) is a starting point for `docker run --env-file`.
 
 The server port is fixed at 8000 inside the container (`src/audiolla/__main__.py` starts uvicorn on `0.0.0.0:8000`). Change the host side of `-p` to move it.
 
@@ -108,7 +108,7 @@ Logs go to stderr as one JSON object per line, at the level set by `LOG_LEVEL`. 
 
 ## Upgrading
 
-Pull the new tag and recreate the container with the same `/data` mount. Read the [CHANGELOG](https://github.com/psyb0t/docker-audiolla/blob/main/CHANGELOG.md) first: a major version bump breaks something.
+Pull the new tag and recreate the container with the same `/data` mount. Read the [CHANGELOG](https://github.com/aivandelindt/music-docker-audiolla/blob/main/CHANGELOG.md) first: a major version bump breaks something.
 
 ### v2.0.0: staged files expire
 
@@ -141,7 +141,7 @@ v1.0.0 broke every v0.23.x client:
 + curl -o normalized.wav http://localhost:8000/v1/files/out/normalized.wav
 ```
 
-The v1.0.0 entry in the [CHANGELOG](https://github.com/psyb0t/docker-audiolla/blob/main/CHANGELOG.md) has the full list and the reasons.
+The v1.0.0 entry in the [CHANGELOG](https://github.com/aivandelindt/music-docker-audiolla/blob/main/CHANGELOG.md) has the full list and the reasons.
 
 ## Building the images yourself
 

@@ -31,7 +31,7 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/psyb0t/docker-audiolla"
+Homepage = "https://github.com/aivandelindt/music-docker-audiolla"
 
 [build-system]
 requires = ["hatchling==1.27.0"]

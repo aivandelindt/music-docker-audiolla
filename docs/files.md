@@ -18,7 +18,7 @@ MCP clients get the same store through the `list_files`, `put_file` (content as 
 
 ### Path rules
 
-The server cleans every path before touching the disk ([src/audiolla/files.py](https://github.com/psyb0t/docker-audiolla/blob/main/src/audiolla/files.py)):
+The server cleans every path before touching the disk ([src/audiolla/files.py](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/files.py)):
 
 - Leading slashes and an optional `files/` or `v1/files/` prefix are stripped, so `uploads/a.wav`, `/uploads/a.wav` and `/v1/files/uploads/a.wav` name the same file.
 - Empty paths, null bytes, backslashes, empty segments (`a//b`) and `.` or `..` segments get a 400.
@@ -78,7 +78,7 @@ The upload sends the file with a `Content-Type` matching the output format and c
 
 A host pattern is an exact host name or `*.` plus a suffix. `*.s3.amazonaws.com` matches `bucket.s3.amazonaws.com` but not `s3.amazonaws.com` itself, which needs its own entry.
 
-These checks apply in every mode, to downloads and uploads alike ([src/audiolla/fetch.py](https://github.com/psyb0t/docker-audiolla/blob/main/src/audiolla/fetch.py)):
+These checks apply in every mode, to downloads and uploads alike ([src/audiolla/fetch.py](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/fetch.py)):
 
 - The scheme must be in `AUDIOLLA_FETCH_SCHEMES` (`https` only by default).
 - Unless `AUDIOLLA_FETCH_ALLOW_PRIVATE=true`, the host is resolved first and refused if any address is private, loopback, link-local, multicast, reserved or unspecified. This keeps a caller from pointing the server at cloud metadata endpoints or your LAN.

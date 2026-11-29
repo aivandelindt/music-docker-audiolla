@@ -6,15 +6,15 @@ nav_order: 19
 
 # Agent integrations
 
-The repository ships an agent skill and plugin manifests under [.agents/](https://github.com/psyb0t/docker-audiolla/tree/main/.agents). They teach an agent how to call a running audiolla server; none of them runs the server for you. Start one first ([getting started](getting-started.md)).
+The repository ships an agent skill and plugin manifests under [.agents/](https://github.com/aivandelindt/music-docker-audiolla/tree/main/.agents). They teach an agent how to call a running audiolla server; none of them runs the server for you. Start one first ([getting started](getting-started.md)).
 
 | Piece | Path | What it is |
 | --- | --- | --- |
-| Skill | [.agents/skills/audiolla/](https://github.com/psyb0t/docker-audiolla/tree/main/.agents/skills/audiolla) | Instructions and curl patterns for the REST API, plus [references/setup.md](https://github.com/psyb0t/docker-audiolla/blob/main/.agents/skills/audiolla/references/setup.md) for standing a server up. |
-| Claude Code plugin | [.agents/.claude-plugin/plugin.json](https://github.com/psyb0t/docker-audiolla/blob/main/.agents/.claude-plugin/plugin.json) | Packages the skill and asks for the server URL and token. |
-| Codex plugin | [.agents/.codex-plugin/plugin.json](https://github.com/psyb0t/docker-audiolla/blob/main/.agents/.codex-plugin/plugin.json) | Packages the skill for Codex. |
-| OpenClaw plugin | [.agents/plugins/audiolla/](https://github.com/psyb0t/docker-audiolla/tree/main/.agents/plugins/audiolla) | `@psyb0t/audiolla`, a stdio bridge to `/v1/mcp` built on `mcp-remote`. |
-| MCP Registry entry | [server.json](https://github.com/psyb0t/docker-audiolla/blob/main/server.json) | Lists the image as `io.github.psyb0t/audiolla` on the official MCP Registry. |
+| Skill | [.agents/skills/audiolla/](https://github.com/aivandelindt/music-docker-audiolla/tree/main/.agents/skills/audiolla) | Instructions and curl patterns for the REST API, plus [references/setup.md](https://github.com/aivandelindt/music-docker-audiolla/blob/main/.agents/skills/audiolla/references/setup.md) for standing a server up. |
+| Claude Code plugin | [.agents/.claude-plugin/plugin.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/.agents/.claude-plugin/plugin.json) | Packages the skill and asks for the server URL and token. |
+| Codex plugin | [.agents/.codex-plugin/plugin.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/.agents/.codex-plugin/plugin.json) | Packages the skill for Codex. |
+| OpenClaw plugin | [.agents/plugins/audiolla/](https://github.com/aivandelindt/music-docker-audiolla/tree/main/.agents/plugins/audiolla) | `@psyb0t/audiolla`, a stdio bridge to `/v1/mcp` built on `mcp-remote`. |
+| MCP Registry entry | [server.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/server.json) | Lists the image as `io.github.psyb0t/audiolla` on the official MCP Registry. |
 
 The skill works in any agent that reads `.agents/skills/`, such as [peen](https://github.com/psyb0t/peen).
 

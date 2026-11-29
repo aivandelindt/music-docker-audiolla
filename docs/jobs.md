@@ -6,7 +6,7 @@ nav_order: 15
 
 # Async jobs and webhooks
 
-Stem separation, generation and long restorations can take minutes. Add `"async_job": true` to the JSON body and the request returns right away with HTTP 202 and a job ID; the work runs in the background. Poll `/v1/jobs/{job_id}` or pass a `webhook_url` and the server POSTs the result to you when it finishes. The queue lives in [`src/audiolla/jobs.py`](https://github.com/psyb0t/docker-audiolla/blob/main/src/audiolla/jobs.py).
+Stem separation, the crate-digging cascade, generation and long restorations can take minutes (crate-dig often much longer). Add `"async_job": true` to the JSON body and the request returns right away with HTTP 202 and a job ID; the work runs in the background. Poll `/v1/jobs/{job_id}` or pass a `webhook_url` and the server POSTs the result to you when it finishes. The queue lives in [`src/audiolla/jobs.py`](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/jobs.py).
 
 ## Submit a job
 

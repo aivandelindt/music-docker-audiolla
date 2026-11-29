@@ -8,11 +8,11 @@ nav_order: 14
 
 Three ways to run several operations without moving audio back and forth between calls:
 
-- A preset is a named list of steps in a YAML file on the server. One POST runs the whole list.
-- A pipeline is the same thing sent ad hoc in the request body.
+- A preset is a named YAML workflow on the server (a pipeline step list, or a multi-artifact runner such as crate-digging). One POST runs it.
+- A pipeline is an ad-hoc step list in the request body.
 - A batch runs independent single operations on different files in one request.
 
-Presets and pipelines feed each step's output straight into the next step in memory, so intermediates never touch the staging area. The code is in [`src/audiolla/pipeline.py`](https://github.com/psyb0t/docker-audiolla/blob/main/src/audiolla/pipeline.py) and [`src/audiolla/presets.py`](https://github.com/psyb0t/docker-audiolla/blob/main/src/audiolla/presets.py).
+Single-stream presets and pipelines feed each step's output straight into the next step in memory, so intermediates never touch the staging area. Multi-artifact presets (below) write a folder or ZIP of many stems instead. The code is in [`src/audiolla/pipeline.py`](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/pipeline.py), [`src/audiolla/presets.py`](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/presets.py) and [`src/audiolla/cascade.py`](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/cascade.py).
 
 ## Presets
 
@@ -36,19 +36,38 @@ curl -o mastered.wav http://localhost:8000/v1/files/out/mastered.wav
 
 See [list presets](/reference/list-presets/) and [inspect a preset](/reference/describe-preset/) to check what is installed.
 
-The image ships three presets from [`presets/`](https://github.com/psyb0t/docker-audiolla/tree/main/presets):
+The image ships four presets from [`presets/`](https://github.com/aivandelindt/music-docker-audiolla/tree/main/presets):
 
-| Preset | Steps | Engines it needs |
-| --- | --- | --- |
-| `master-for-spotify` | `multiband_compress` (crossovers at 200 Hz and 3 kHz, three bands), then `normalize` to -14 LUFS. | `librosa-analyze` |
-| `podcast-cleanup` | `enhance` with DeepFilterNet, `deess` (-18 dB, 6.5 kHz, 4:1), then `normalize` to -16 LUFS. | `deepfilter`, `librosa-analyze` |
-| `vocal-cleanup` | `restore` with `uvr-dereverb`, `restore` with `uvr-denoise`, `deess` (-20 dB, 7 kHz, 4:1), then `fx` with a 3:1 compressor at -18 dB and +2 dB gain. | `uvr-dereverb`, `uvr-denoise`, `fx-chain` |
+| Preset | Kind | What it does | Engines it needs |
+| --- | --- | --- | --- |
+| `master-for-spotify` | pipeline | `multiband_compress` (crossovers at 200 Hz and 3 kHz, three bands), then `normalize` to -14 LUFS. | `librosa-analyze` |
+| `podcast-cleanup` | pipeline | `enhance` with DeepFilterNet, `deess` (-18 dB, 6.5 kHz, 4:1), then `normalize` to -16 LUFS. | `deepfilter`, `librosa-analyze` |
+| `vocal-cleanup` | pipeline | `restore` with `uvr-dereverb`, `restore` with `uvr-denoise`, `deess` (-20 dB, 7 kHz, 4:1), then `fx` with a 3:1 compressor at -18 dB and +2 dB gain. | `uvr-dereverb`, `uvr-denoise`, `fx-chain` |
+| `crate-digging` | multi_artifact | Sanes Medicine 3-stage stem cascade (same as `POST /v1/audio/crate-dig`). Writes a ZIP or folder of stems. | Stage 1–3 UVR slugs + `htdemucs_ft` (CUDA); see [separation](separation-and-restoration.md#crate-digging-cascade-studio-10-stems) |
 
-The run body takes `file_path` or `file_url`, `output_path` or `output_url`, `output_format`, `async_job` and `webhook_url`, like any audio-producing endpoint (see [getting started](getting-started.md#input-and-output) and [jobs](jobs.md)). The response adds `preset` and the `steps` log. An unknown preset name is a 404 that lists the configured names.
+The run body takes `file_path` or `file_url`, `output_path` or `output_url`, `output_format`, `async_job` and `webhook_url`, like any audio-producing endpoint (see [getting started](getting-started.md#input-and-output) and [jobs](jobs.md)). Pipeline presets add `preset` and the `steps` log. Multi-artifact presets return artifact paths (and write a ZIP or folder). An unknown preset name is a 404 that lists the configured names.
+
+### Crate-digging preset
+
+```bash
+curl -X POST http://localhost:8000/v1/presets/crate-digging \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "file_path": "uploads/song.wav",
+    "output_path": "digs/song.zip",
+    "async_job": true,
+    "params": {
+      "folder_name": "Artist - Song",
+      "include_intermediates": false
+    }
+  }'
+```
+
+Prefer `.zip` (or `async_job` / `output_url`). On the CPU image Stage 2 fails with 404 for missing `htdemucs_ft`. Details: [Crate-digging cascade](separation-and-restoration.md#crate-digging-cascade-studio-10-stems).
 
 ### Writing a preset
 
-A preset file is a YAML mapping:
+A **pipeline** preset file is a YAML mapping:
 
 ```yaml
 name: podcast-cleanup
@@ -66,11 +85,23 @@ steps:
       target_lufs: -16
 ```
 
+A **multi-artifact** preset points at a built-in runner instead of a step list:
+
+```yaml
+name: crate-digging
+kind: multi_artifact
+runner: crate_dig
+description: Studio 3-stage stem cascade
+steps: []
+```
+
 | Field | Required | Rules |
 | --- | --- | --- |
 | `name` | yes | Non-empty string. This is the URL name in `/v1/presets/{name}`. |
 | `description` | no | String, shown by `GET /v1/presets`. |
-| `steps` | yes | Non-empty list. Each step is a mapping with a string `op` and an optional `params` mapping. |
+| `kind` | no | Default `pipeline`. Use `multi_artifact` for runner-based cascades. |
+| `runner` | for `multi_artifact` | Non-empty string. Shipped value: `crate_dig`. |
+| `steps` | for `pipeline` | Non-empty list. Each step is a mapping with a string `op` and an optional `params` mapping. May be empty when `kind` is `multi_artifact`. |
 
 The server reads every `*.yaml` and `*.yml` file in `AUDIOLLA_PRESETS_DIR` (default `/app/presets`, where the image copies the shipped presets) once at startup. A malformed file is logged and skipped, not fatal. When two files use the same `name`, the first in file-name order wins and the other is logged. Op names and params are not checked at load time; a bad step fails with a 400 when the preset runs.
 

@@ -1,6 +1,6 @@
 ---
 title: "Home"
-description: "audiolla runs stem separation, mastering, analysis, restoration, speech, MIDI and music generation engines behind one REST and MCP API in Docker."
+description: "audiolla runs stem separation (including the crate-digging cascade), mastering, analysis, restoration, speech, MIDI and music generation engines behind one REST and MCP API in Docker."
 nav_order: 1
 permalink: /
 seo:
@@ -39,7 +39,7 @@ docker run --rm -it --gpus all \
 | Pick an image, mount data, use a GPU, upgrade | [Deployment](deployment.md) |
 | Look up an environment variable | [Configuration](configuration.md) |
 | Upload, download and expire files, or use S3-style URLs | [Files and remote URLs](files.md) |
-| Split stems, remix, remove reverb, echo, noise or hum | [Separation and restoration](separation-and-restoration.md) |
+| Split stems, run the crate-digging cascade, remix, remove reverb, echo, noise or hum | [Separation and restoration](separation-and-restoration.md) |
 | Master, compress, EQ, pan, add reverb or effects | [Mastering, dynamics and effects](mastering-and-effects.md) |
 | Get BPM, key, chords, loudness, tags, embeddings | [Analysis](analysis.md) |
 | Enhance speech, detect voice, find speakers | [Speech](speech.md) |
@@ -60,11 +60,11 @@ docker run --rm -it --gpus all \
 
 | Tag | Device | Engines |
 | --- | --- | --- |
-| `psyb0t/audiolla:latest`, `psyb0t/audiolla:vX.Y.Z` | CPU | 27 |
-| `psyb0t/audiolla:latest-cuda`, `psyb0t/audiolla:vX.Y.Z-cuda` | NVIDIA GPU (CUDA 12.4 build of Torch) | 35 |
+| `psyb0t/audiolla:latest`, `psyb0t/audiolla:vX.Y.Z` | CPU | 37 |
+| `psyb0t/audiolla:latest-cuda`, `psyb0t/audiolla:vX.Y.Z-cuda` | NVIDIA GPU (CUDA 12.4 build of Torch) | 45 |
 
-The CPU image is `linux/amd64` and `linux/arm64`; the CUDA image is `linux/amd64` only. The CUDA image adds the larger Demucs variants and the five generators; the [engines](engines.md) page has the full list.
+The CPU image is `linux/amd64` and `linux/arm64`; the CUDA image is `linux/amd64` only. The CUDA image adds the larger Demucs variants and the five generators; both images include the crate-dig UVR ensemble slugs. The [engines](engines.md) page has the full list.
 
 ## License
 
-audiolla itself is [WTFPL](https://github.com/psyb0t/docker-audiolla/blob/main/LICENSE). The images bundle third-party code under its own licenses, including GPL v3 (matchering, pedalboard); [THIRD_PARTY.md](https://github.com/psyb0t/docker-audiolla/blob/main/THIRD_PARTY.md) lists them. Model weights are not in the images: engines download them at startup or first use, under each model's own license, and some of those are non-commercial (MusicGen). The [engines](engines.md) page has the per-model terms.
+audiolla itself is [WTFPL](https://github.com/aivandelindt/music-docker-audiolla/blob/main/LICENSE). The images bundle third-party code under its own licenses, including GPL v3 (matchering, pedalboard); [THIRD_PARTY.md](https://github.com/aivandelindt/music-docker-audiolla/blob/main/THIRD_PARTY.md) lists them. Model weights are not in the images: engines download them at startup or first use, under each model's own license, and some of those are non-commercial (MusicGen). The [engines](engines.md) page has the per-model terms.

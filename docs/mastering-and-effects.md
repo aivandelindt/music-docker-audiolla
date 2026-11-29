@@ -41,7 +41,7 @@ API reference: [Run SoX transforms](/reference/transform/).
 
 ## Effects chain (pedalboard)
 
-Build a custom chain from the [allowed pedalboard effects](https://github.com/psyb0t/docker-audiolla/blob/main/src/audiolla/engines/fx_chain.py). The params are the effect constructor's keyword arguments. External plugins are disabled.
+Build a custom chain from the [allowed pedalboard effects](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/engines/fx_chain.py). The params are the effect constructor's keyword arguments. External plugins are disabled.
 
 API reference: [Apply an effects chain](/reference/fx/).
 

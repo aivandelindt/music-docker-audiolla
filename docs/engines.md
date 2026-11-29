@@ -8,7 +8,7 @@ nav_order: 16
 
 An engine is one named backend, such as `htdemucs` or `librosa-analyze`. Engines that use model weights load them on first use, keep them in memory while busy and unload them when idle. Plain DSP work (trim, fade, EQ, mix, pan and similar) runs as functions in `src/audiolla/audio.py` and needs no engine at all.
 
-The registry file decides which engines exist: the CPU image reads [engines-cpu.json](https://github.com/psyb0t/docker-audiolla/blob/main/engines-cpu.json) and the CUDA image reads [engines.json](https://github.com/psyb0t/docker-audiolla/blob/main/engines.json), both copied to `/app/engines.json`. `GET /v1/engines` lists the engines the running server has.
+The registry file decides which engines exist: the CPU image reads [engines-cpu.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines-cpu.json) (37 engines) and the CUDA image reads [engines.json](https://github.com/aivandelindt/music-docker-audiolla/blob/main/engines.json) (45 engines), both copied to `/app/engines.json`. `GET /v1/engines` lists the engines the running server has.
 
 ## Engine list
 
@@ -80,13 +80,13 @@ The generators carry model licenses you have to respect yourself:
 | `riffusion` | CreativeML OpenRAIL-M |
 | `audioldm2` | CC-BY 4.0 |
 
-matchering and pedalboard are GPL v3 Python packages inside the images; [THIRD_PARTY.md](https://github.com/psyb0t/docker-audiolla/blob/main/THIRD_PARTY.md) lists the bundled third-party code.
+matchering and pedalboard are GPL v3 Python packages inside the images; [THIRD_PARTY.md](https://github.com/aivandelindt/music-docker-audiolla/blob/main/THIRD_PARTY.md) lists the bundled third-party code.
 
 Torch 2.5.1 is affected by [CVE-2025-32434](https://github.com/pytorch/pytorch/security/advisories/GHSA-53q9-r3pm-6pq6). Use model files from the sources above only, including anything you place in the cache directories yourself.
 
 ## Which endpoints need which engine
 
-An endpoint whose engine is not enabled answers 404 with `<slug> engine not configured` (or `unknown engine '<slug>'` when the engine is a path or body parameter). This table is read from the handlers in [server.py](https://github.com/psyb0t/docker-audiolla/blob/main/src/audiolla/server.py).
+An endpoint whose engine is not enabled answers 404 with `<slug> engine not configured` (or `unknown engine '<slug>'` when the engine is a path or body parameter). This table is read from the handlers in [server.py](https://github.com/aivandelindt/music-docker-audiolla/blob/main/src/audiolla/server.py).
 
 | Endpoint | Engine |
 | --- | --- |
@@ -127,7 +127,7 @@ Everything else (`info`, `trim`, `mix`, `concat`, `speed`, `convert`, `fade`, `r
 - **Lazy load.** An engine loads its weights the first time a request needs it, in a worker thread, behind a per-engine lock, so two concurrent first requests load once.
 - **Preload.** `AUDIOLLA_PRELOAD=slug,slug` loads those engines during startup. A failed preload is logged and the server starts anyway.
 - **Idle unload.** A sweeper checks every `AUDIOLLA_SWEEPER_INTERVAL` seconds (default 60) and unloads engines idle for `AUDIOLLA_ENGINE_TTL` (default 600 seconds). `AUDIOLLA_ENGINE_TTL=0` turns idle unloading off.
-- **Sibling eviction.** Before the heavy model calls (`/v1/audio/separate`, `/v1/audio/master`, `/v1/audio/to_midi/*`, `/v1/audio/enhance/*`, `/v1/audio/generate/*`, `/v1/audio/remix`), the server unloads every other loaded engine to free GPU and system memory. A request that needs a different engine than the one in memory pays a load.
+- **Sibling eviction.** Before the heavy model calls (`/v1/audio/separate`, `/v1/audio/crate-dig`, `/v1/audio/master`, `/v1/audio/to_midi/*`, `/v1/audio/enhance/*`, `/v1/audio/generate/*`, `/v1/audio/remix`), the server unloads every other loaded engine to free GPU and system memory. A request that needs a different engine than the one in memory pays a load. Within a crate-dig run, the cascade itself loads and unloads ensemble members as each stage advances.
 - **Manual unload.** `DELETE /v1/ps/{engine}` unloads one engine (404 if it is unknown or not loaded); `POST /v1/unload` unloads all and returns the list. `GET /v1/ps` shows what is loaded.
 
 Engines without weights never report `loaded: true`.

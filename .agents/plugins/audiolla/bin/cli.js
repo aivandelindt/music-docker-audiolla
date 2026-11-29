@@ -22,7 +22,7 @@ if (!base) {
 Point this bridge at your running audiolla server, e.g.:
   export AUDIOLLA_URL=http://localhost:8000
 
-audiolla is self-hosted — see https://github.com/psyb0t/docker-audiolla`,
+audiolla is self-hosted — see https://github.com/aivandelindt/music-docker-audiolla`,
   );
   process.exit(1);
 }

@@ -4,7 +4,7 @@ description: HTTP/MCP client for a user-deployed audiolla audio-production serve
 compatibility: Requires curl and a running audiolla instance (Docker image psyb0t/audiolla:latest or :latest-cuda). AUDIOLLA_URL env var must be set by the user (default http://localhost:8000). AUDIOLLA_AUTH_TOKEN required only when the server has AUDIOLLA_AUTH_TOKEN configured; obtain from the AUDIOLLA_AUTH_TOKEN env var or by asking the user, never read tokens from repo files autonomously.
 metadata:
   author: psyb0t
-  homepage: https://github.com/psyb0t/docker-audiolla
+  homepage: https://github.com/aivandelindt/music-docker-audiolla
 ---
 
 # audiolla
@@ -15,7 +15,7 @@ For installation and setup, see [references/setup.md](references/setup.md).
 
 ## Authoritative endpoint reference: `GET /v1/catalog`
 
-This skill documents the most common patterns. `GET /v1/catalog` returns the endpoints grouped into 18 categories (including `generate`). It is a hand-maintained list and leaves a few routes out (`/v1/audio/transform`, `/v1/audio/convert`, `/v1/midi/generate`), so for the complete API (94 REST routes, every field) use `GET /openapi.json` on the server or the reference at https://psyb0t.github.io/docker-audiolla/api/. The server is the source of truth; this file is a curated reference.
+This skill documents the most common patterns. `GET /v1/catalog` returns the endpoints grouped into 18 categories (including `generate`). It is a hand-maintained list and leaves a few routes out (`/v1/audio/transform`, `/v1/audio/convert`, `/v1/midi/generate`), so for the complete API (94 REST routes, every field) use `GET /openapi.json` on the server or the reference at https://aivandelindt.github.io/music-docker-audiolla/api/. The server is the source of truth; this file is a curated reference.
 
 ```bash
 # List every endpoint grouped by category
@@ -32,7 +32,7 @@ Companion discovery endpoints: `GET /v1/engines` (engines + loaded/idle status),
 The user has audiolla running and asks you to:
 - Pull stems (vocals / drums / bass / etc.) out of a track
 - Master a track against a reference recording (matchering) or via preset chain
-- **Run a curated workflow** (`master-for-spotify`, `podcast-cleanup`, `vocal-cleanup`) via a single `POST /v1/presets/{name}` call
+- **Run a curated workflow** (`master-for-spotify`, `podcast-cleanup`, `vocal-cleanup`, `crate-digging`) via a single `POST /v1/presets/{name}` call
 - **Chain ad-hoc operations server-side** via `POST /v1/pipeline` (no re-upload between steps)
 - Get BPM, key, LUFS, duration, or spectral features for a file
 - Detect beat grid, onsets, dominant melody, or structural segments
@@ -71,7 +71,7 @@ The user has audiolla running and asks you to:
   - `musicgen-small` and `musicgen-medium` (Meta MusicGen 300M / 1.5B; **CC-BY-NC 4.0** — server must opt in via `AUDIOLLA_ENABLE_NONCOMMERCIAL=1`; 30 s cap; instrumental)
   - `riffusion` (CreativeML OpenRAIL-M; ~5 s per pass; spectrogram-via-Griffin-Lim; lo-fi character)
   - `audioldm2` (**CC-BY 4.0, commercial-safe, no opt-in gate**; 30 s cap; 16 kHz mono; general SFX (ambience / foley / impact / animal sounds); slow at the default 200 steps; a lower `num_inference_steps` such as 50 is faster at some quality cost)
-  All five exist only in the CUDA image (`:latest-cuda`); the CPU image answers 404 for them. Full-song / lyric-conditioned generation isn't shipped (see the "Not included" section of https://psyb0t.github.io/docker-audiolla/generation/). For commercial use, prefer `audioldm2` (CC-BY 4.0) or `stable-audio-open` (Stability Community Licence below the revenue threshold).
+  All five exist only in the CUDA image (`:latest-cuda`); the CPU image answers 404 for them. Full-song / lyric-conditioned generation isn't shipped (see the "Not included" section of https://aivandelindt.github.io/music-docker-audiolla/generation/). For commercial use, prefer `audioldm2` (CC-BY 4.0) or `stable-audio-open` (Stability Community Licence below the revenue threshold).
 - Drive any of the above from an LLM agent over MCP
 - **Async-job-and-forget** any audio-producing call via `async_job=true` + optional `webhook_url`
 - Send results to a **presigned S3-style PUT URL** via `output_url`
@@ -152,7 +152,7 @@ Status codes follow REST conventions:
 | `metadata` | ID3 / Vorbis / FLAC tag read+write | mutagen; backs `/v1/audio/metadata` |
 | `stable-audio-open`, `musicgen-small`, `musicgen-medium`, `riffusion`, `audioldm2` | Text to music / SFX | CUDA image only; back `/v1/audio/generate/{slug}` |
 
-The CUDA image (`psyb0t/audiolla:latest-cuda`) has all 35 engines. The CPU image (`psyb0t/audiolla:latest`) has 27: it lacks `htdemucs_ft`, `htdemucs_6s`, `mdx_extra` and the five generators, and asking it for one returns 404 `unknown engine`.
+The CUDA image (`psyb0t/audiolla:latest-cuda`) has all 45 engines. The CPU image (`psyb0t/audiolla:latest`) has 37: it lacks `htdemucs_ft`, `htdemucs_6s`, `mdx_extra` and the five generators, and asking it for one returns 404 `unknown engine`. Crate-dig Stage 2 needs `htdemucs_ft`, so the cascade 404s on CPU.
 
 Engines lazy-load on first use and auto-unload after `AUDIOLLA_ENGINE_TTL` seconds of idle (default 600s). Demucs weights prefetch into `/data/torch_cache/` at container start so the first separation request doesn't pay the cold-download cost.
 
@@ -789,7 +789,7 @@ audiolla exposes a Model Context Protocol server at `/v1/mcp` using the streamab
 
 The MCP contract mostly mirrors REST: every audio tool requires exactly one of `file_path` or `file_url` for input (same `AUDIOLLA_FETCH_MODE` policy as REST), and most audio-producing tools require exactly one of `output_path` or `output_url` for output, returning either `{path, size, output_format}` or `{url, size, output_format}`. There are narrow exceptions where the MCP transport still returns inline base64 instead of staging — see the `beats`/`melody`/`silence` rows below.
 
-The table below is a curated subset; the server exposes 82 MCP tools total (one per REST endpoint, roughly), including ops like `trim`, `mix`, `concat`, `fade`, `reverse`, `loop`, `speed`, `convert`, `pan`, `eq`, `key_match`, `bpm_match`, `stereo_width`, `mid_side`, `sidechain_duck`, `multiband_compress`, `transient_shaper`, `convolution_reverb`, `deess`, `dj_prep`, `pitch_correct`, `repair_audio`, `find_loop_point`, `chords`, `chords_to_midi`, `vad`, `diarize`, `stretch`, `tag`, `embed`, `classify`, `similar`, `hpss`, `noise_reduce`, `detect_clipping`, `slice_at_beats`, `audio_thumbnail`, `stereo_field`, `midi_quantize`, `midi_humanize`, `drum_pattern`, `generate_music`, `list_presets`, `describe_preset`, `run_preset`, `list_ops`, `run_pipeline_tool`, `audio_metadata`, `info`, and job control (`list_jobs`, `get_job`, `cancel_job`). Each mirrors its REST counterpart's params 1:1 (see the REST reference above for the full param list of each): connect an MCP client and call `list_engines`/introspect the tool list, or check `GET /v1/catalog`, for the authoritative current set.
+The table below is a curated subset; the server exposes 83 MCP tools total (one per REST endpoint, roughly), including ops like `trim`, `mix`, `concat`, `fade`, `reverse`, `loop`, `speed`, `convert`, `pan`, `eq`, `key_match`, `bpm_match`, `stereo_width`, `mid_side`, `sidechain_duck`, `multiband_compress`, `transient_shaper`, `convolution_reverb`, `deess`, `dj_prep`, `pitch_correct`, `repair_audio`, `find_loop_point`, `chords`, `chords_to_midi`, `vad`, `diarize`, `stretch`, `tag`, `embed`, `classify`, `similar`, `hpss`, `noise_reduce`, `detect_clipping`, `slice_at_beats`, `audio_thumbnail`, `stereo_field`, `midi_quantize`, `midi_humanize`, `drum_pattern`, `generate_music`, `crate_dig`, `list_presets`, `describe_preset`, `run_preset`, `list_ops`, `run_pipeline_tool`, `audio_metadata`, `info`, and job control (`list_jobs`, `get_job`, `cancel_job`). Each mirrors its REST counterpart's params 1:1 (see the REST reference above for the full param list of each): connect an MCP client and call `list_engines`/introspect the tool list, or check `GET /v1/catalog`, for the authoritative current set.
 
 | Tool | Inputs | Output |
 |------|--------|--------|
@@ -926,7 +926,7 @@ curl -X POST -H "Authorization: Bearer $AUDIOLLA_AUTH_TOKEN" \
   -d '{"file_path":"uploads/interview.wav","output_path":"out/cleaned.wav"}'
 ```
 
-Shipped presets: `master-for-spotify` (3-band master + -14 LUFS), `podcast-cleanup` (DeepFilterNet + de-ess + -16 LUFS), `vocal-cleanup` (UVR dereverb + denoise + de-ess + light comp). Operators can add their own YAML in `AUDIOLLA_PRESETS_DIR`.
+Shipped presets: `master-for-spotify` (3-band master + -14 LUFS), `podcast-cleanup` (DeepFilterNet + de-ess + -16 LUFS), `vocal-cleanup` (UVR dereverb + denoise + de-ess + light comp), `crate-digging` (studio 3-stage stem cascade → ZIP/folder; CUDA preferred). Operators can add their own YAML in `AUDIOLLA_PRESETS_DIR`.
 
 The top-level `output_format` on `/v1/presets/{name}` and `/v1/pipeline` names the output file but does not re-encode it; each op writes WAV unless its own `params` set `output_format`. To get an MP3 out of a pipeline, put `"output_format":"mp3"` in the last step's `params`.
 

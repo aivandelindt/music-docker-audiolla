@@ -1,20 +1,19 @@
-const repository = "https://github.com/psyb0t/docker-audiolla";
-const baseUrl = "/docker-audiolla/";
+const repository = "https://github.com/aivandelindt/music-docker-audiolla";
+const baseUrl = "/music-docker-audiolla/";
 const hasOpenAPI = true;
 
 export default {
   title: "audiolla",
   tagline: "Audio editing, analysis and generation",
-  url: "https://psyb0t.github.io",
+  url: "https://aivandelindt.github.io",
   baseUrl,
   trailingSlash: true,
   future: { faster: { rspackBundler: true, swcJsLoader: true } },
-  organizationName: "psyb0t",
-  projectName: "docker-audiolla",
+  organizationName: "aivandelindt",
+  projectName: "music-docker-audiolla",
   onBrokenLinks: "throw",
   markdown: { format: "detect", hooks: { onBrokenMarkdownLinks: "throw" } },
   staticDirectories: [".assets"],
-  scripts: [{ src: "https://psyb0t.github.io/analytics.js", async: true }],
   presets: [
     ["classic", {
       blog: false,
@@ -57,7 +56,6 @@ export default {
     navbar: {
       title: "audiolla",
       items: [
-        { href: "https://psyb0t.github.io/projects/", label: "All projects", position: "left" },
         { href: repository, label: "GitHub", position: "right" },
         { href: repository + "/blob/main/CHANGELOG.md", label: "Changelog", position: "right" },
       ],
