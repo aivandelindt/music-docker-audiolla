@@ -333,6 +333,56 @@ components:
               default: []
               description: Case-sensitive names from the selected engine, such as vocals for Demucs. Omit this field or send an empty list for all available stems.
 
+    ArtifactEntry:
+      type: object
+      required: [name, path]
+      properties:
+        name:
+          type: string
+          description: Logical stem id (e.g. vocals, no_drums, kick).
+        path:
+          type: string
+          description: Relative staging path under FILES_DIR.
+
+    ArtifactBundleResponse:
+      type: object
+      required: [artifacts]
+      properties:
+        artifacts:
+          type: array
+          items: { $ref: "#/components/schemas/ArtifactEntry" }
+        bundle_path:
+          type: string
+          nullable: true
+          description: Staging directory prefix when output is a folder.
+        bundle_zip:
+          type: string
+          nullable: true
+          description: Staging path of the zip when output_path ends in .zip.
+        folder_name:
+          type: string
+          nullable: true
+          description: Per-song archive folder name used inside the bundle.
+
+    AudioCrateDigRequest:
+      allOf:
+        - $ref: "#/components/schemas/BaseAudioInputRequest"
+        - $ref: "#/components/schemas/BaseAudioOutputRequest"
+        - type: object
+          properties:
+            folder_name:
+              type: string
+              nullable: true
+              description: >
+                Name of the per-song archive folder (default: input basename
+                without extension).
+            include_intermediates:
+              type: boolean
+              default: false
+              description: >
+                When true, also write Intermediate_Stages_Individual_Models/
+                with per-model stage outputs.
+
     PresetRunRequest:
       type: object
       description: |
@@ -1440,6 +1490,54 @@ paths:
                   - $ref: "#/components/schemas/UrlOutputResponse"
         "202":
           description: Background separation accepted. Poll the job URL for the result.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobAcceptedResponse" }
+        "400": { $ref: "#/components/responses/400" }
+        "401": { $ref: "#/components/responses/401" }
+        "404": { $ref: "#/components/responses/404" }
+        "413": { $ref: "#/components/responses/413" }
+        "415": { $ref: "#/components/responses/415" }
+        "422": { $ref: "#/components/responses/422" }
+        "500": { $ref: "#/components/responses/500" }
+
+  /v1/audio/crate-dig:
+    post:
+      tags:
+        - "Audio Separation"
+      summary: "Studio 3-stage crate-digging stem cascade"
+      operationId: crateDig
+      description: >
+        Run the Sanes Medicine 3-stage cascade (Vocalsplitter → Drumsplitter →
+        DrumSep + de-bleed) and write a per-song folder or ZIP of studio stems.
+        Prefer output_path ending in .zip for jobs and output_url uploads.
+      requestBody:
+        description: Source mix, archive folder name, and output destination.
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AudioCrateDigRequest" }
+            examples:
+              zipBundle:
+                summary: Async ZIP of all cascade stems
+                value:
+                  file_path: uploads/song.wav
+                  folder_name: Artist - Song
+                  output_path: digs/song.zip
+                  async_job: true
+              folderBundle:
+                summary: Sync folder under staging
+                value:
+                  file_path: uploads/song.wav
+                  output_path: digs/Artist - Song/
+      responses:
+        "200":
+          description: Artifact bundle descriptor with relative staging paths.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ArtifactBundleResponse" }
+        "202":
+          description: Background cascade accepted. Poll the job URL for the result.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/JobAcceptedResponse" }

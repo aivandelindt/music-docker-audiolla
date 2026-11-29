@@ -229,6 +229,44 @@ class AudioSeparateRequest(BaseAudioInputRequest, BaseAudioOutputRequest):
     ] = []
 
 
+class ArtifactEntry(BaseModel):
+    name: Annotated[
+        str, Field(description='Logical stem id (e.g. vocals, no_drums, kick).')
+    ]
+    path: Annotated[str, Field(description='Relative staging path under FILES_DIR.')]
+
+
+class ArtifactBundleResponse(BaseModel):
+    artifacts: list[ArtifactEntry]
+    bundle_path: Annotated[
+        str | None,
+        Field(description='Staging directory prefix when output is a folder.'),
+    ] = None
+    bundle_zip: Annotated[
+        str | None,
+        Field(description='Staging path of the zip when output_path ends in .zip.'),
+    ] = None
+    folder_name: Annotated[
+        str | None,
+        Field(description='Per-song archive folder name used inside the bundle.'),
+    ] = None
+
+
+class AudioCrateDigRequest(BaseAudioInputRequest, BaseAudioOutputRequest):
+    folder_name: Annotated[
+        str | None,
+        Field(
+            description='Name of the per-song archive folder (default: input basename without extension).\n'
+        ),
+    ] = None
+    include_intermediates: Annotated[
+        bool,
+        Field(
+            description='When true, also write Intermediate_Stages_Individual_Models/ with per-model stage outputs.\n'
+        ),
+    ] = False
+
+
 class PresetRunRequest(BaseModel):
     file_path: Annotated[
         str | None,

@@ -28,7 +28,10 @@ from fastapi import HTTPException
 
 from ._generated import (  # noqa: F401
     AnalyzeResult,
+    ArtifactBundleResponse,
+    ArtifactEntry,
     AudioAnalyzeRequest,
+    AudioCrateDigRequest,
     AudioBeatSliceRequest,
     AudioBeatsRequest,
     AudioBpmMatchRequest,
@@ -170,7 +173,10 @@ NormalizeRequest = AudioNormalizeRequest  # backwards-compat alias
 
 __all__ = [
     "AnalyzeResult",
+    "ArtifactBundleResponse",
+    "ArtifactEntry",
     "AudioAnalyzeRequest",
+    "AudioCrateDigRequest",
     "AudioBeatSliceRequest",
     "AudioBeatsRequest",
     "AudioBpmMatchRequest",
