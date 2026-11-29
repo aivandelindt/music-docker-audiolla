@@ -62,7 +62,7 @@ The REST contract is [openapi.yaml](https://github.com/psyb0t/docker-audiolla/bl
 There are two dependency sets, both hash-locked:
 
 - **Light runtime dependencies** (FastAPI, uvicorn, pydantic, httpx, mcp, mido, mutagen) are in `pyproject.toml` and `uv.lock`. The images install them with `uv export --frozen` and `uv pip install --require-hashes`, so a stale lock fails the build.
-- **The ML and DSP stack** (Torch, Demucs, matchering, pedalboard, librosa and the rest) is specified in `scripts/heavy-deps-cpu.in` and `scripts/heavy-deps-cuda.in` and compiled to `requirements-heavy-cpu.txt` and `requirements-heavy-cuda.txt`, because the Torch wheels differ per image.
+- **The ML and DSP stack** (Torch, Demucs, matchering, pedalboard, librosa and the rest) is specified in `scripts/heavy-deps-cpu.in`, `scripts/heavy-deps-cpu-arm64.in` and `scripts/heavy-deps-cuda.in` and compiled to the matching `requirements-heavy-*.txt` files, because the Torch wheels differ per image and CPU architecture.
 
 ```bash
 make pkg-lock                        # refresh uv.lock at the current cutoff
@@ -70,8 +70,9 @@ make pkg-add PKG=name==1.2.3         # add a dependency
 make pkg-update PKG=name             # upgrade one dependency
 make pkg-upgrade                     # upgrade everything
 make pkg-remove PKG=name             # remove a dependency
-make pkg-compile-heavy               # recompile both heavy locks, keeping versions
-make pkg-compile-heavy VARIANT=cuda  # recompile only the CUDA lock
+make pkg-compile-heavy                    # recompile cpu, cpu-arm64 and cuda locks
+make pkg-compile-heavy VARIANT=cpu-arm64  # recompile only the linux/arm64 CPU lock
+make pkg-compile-heavy VARIANT=cuda       # recompile only the CUDA lock
 ```
 
 `pkg-add`, `pkg-remove`, `pkg-update` and `pkg-upgrade` first move `[tool.uv] exclude-newer` in `pyproject.toml` to UTC midnight seven days ago, so no package version younger than a week gets in. The heavy locks use their own cutoff, `HEAVY_EXCLUDE_NEWER` in `scripts/compile_heavy_deps.sh`, and keep existing pins. The dev image pins its own copies of the web stack in `Dockerfile.dev`, separate from `uv.lock`.
@@ -85,7 +86,9 @@ make build-all   # both
 make version     # print v<version> from pyproject.toml
 ```
 
-Both build on Torchbase images pinned by digest; override with `TORCHBASE_CPU_IMAGE` or `TORCHBASE_CUDA_IMAGE`. Application source is copied after the dependencies, so editing Python code does not reinstall Torch. The Docker build context leaves out `docs/`, `tests/`, `scripts/`, `.agents/`, `README.md`, `Makefile` and `Dockerfile.dev`.
+`make build` passes `PLATFORM` to `docker build` (BuildKit), defaulting to the host arch (`linux/arm64` on Apple Silicon, `linux/amd64` otherwise). Override with `PLATFORM=linux/amd64` to cross-build. Multi-arch manifests (`linux/amd64,linux/arm64`) are produced in CI via buildx; a local single-platform build loads one arch only.
+
+The amd64 CPU and CUDA images build on Torchbase pinned by digest; override with `TORCHBASE_CPU_IMAGE` or `TORCHBASE_CUDA_IMAGE`. The arm64 CPU image bootstraps the same Python/Torch versions from slim-bookworm and installs `requirements-heavy-cpu-arm64.txt`. Application source is copied after the dependencies, so editing Python code does not reinstall Torch. The Docker build context leaves out `docs/`, `tests/`, `scripts/`, `.agents/`, `README.md`, `Makefile` and `Dockerfile.dev`.
 
 ## CI and releases
 

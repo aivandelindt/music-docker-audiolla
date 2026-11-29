@@ -6,6 +6,7 @@ import asyncio
 import io
 import math
 import os
+import platform
 import struct
 import time
 import wave
@@ -17,13 +18,23 @@ import torchaudio
 from audiolla import __version__, config, server
 
 
+def _expected_torch_version(device: str) -> set[str]:
+    """CUDA wheels use +cu124; amd64 CPU uses +cpu; aarch64 CPU is plain 2.5.1."""
+    if device.startswith("cuda"):
+        return {"2.5.1+cu124"}
+    machine = platform.machine().lower()
+    if machine in ("aarch64", "arm64"):
+        return {"2.5.1", "2.5.1+cpu"}
+    return {"2.5.1+cpu"}
+
+
 async def main() -> None:
     assert __version__ == os.environ["RELEASE_VERSION"], __version__
     assert server.app.version == __version__, server.app.version
     device = os.environ["AUDIOLLA_DEVICE"]
-    expected = "2.5.1+cu124" if device == "cuda" else "2.5.1+cpu"
-    assert torch.__version__ == expected, torch.__version__
-    assert torchaudio.__version__ == expected, torchaudio.__version__
+    expected = _expected_torch_version(device)
+    assert torch.__version__ in expected, (torch.__version__, expected)
+    assert torchaudio.__version__ in expected, (torchaudio.__version__, expected)
     samples = torch.arange(16000, device=device, dtype=torch.float32)
     signal = torch.sin(samples * (2 * math.pi * 440 / 16000))
     resampled = torchaudio.functional.resample(signal, 16000, 8000)

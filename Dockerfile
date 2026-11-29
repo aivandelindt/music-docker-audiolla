@@ -1,7 +1,9 @@
 # syntax=docker/dockerfile:1.7
 #
-# CPU image: Torchbase + ffmpeg + sox + Demucs CPU + matchering +
-# pedalboard + pyloudnorm + librosa + pysox.
+# CPU image: multi-arch linux/amd64 + linux/arm64.
+#   amd64  — Torchbase (Python 3.12, Torch 2.5.1+cpu) + heavy ML/DSP stack
+#   arm64  — same Python/Torch versions from slim-bookworm (Torchbase is
+#            amd64-only); aarch64 wheels report version 2.5.1 (no +cpu)
 #
 # Note on GPL: matchering and pedalboard are GPL v3. This image is for
 # self-hosted / internal use. If you distribute the image as a product,
@@ -11,11 +13,32 @@
 #   - Lightweight runtime deps exported with `uv export --frozen --no-dev`
 #     against uv.lock — uv verifies sdist/wheel hashes from the lockfile.
 #   - Heavy ML/DSP deps installed via `uv pip install --require-hashes -r
-#     requirements-heavy-cpu.txt` — hashes pinned via
+#     requirements-heavy-cpu.txt` (amd64) or
+#     requirements-heavy-cpu-arm64.txt (arm64) — hashes pinned via
 #     scripts/compile_heavy_deps.sh.
 
 ARG TORCHBASE_IMAGE=psyb0t/torchbase:py3.12-torch2.5.1-v0.1.1-cpu@sha256:805f9ea0ad6a815b144e5d110cc762bd4e976e5ba1f6682ea347a485db0d7b37
-FROM ${TORCHBASE_IMAGE} AS dependencies
+# Same slim-bookworm digest Torchbase uses as its CPU runtime (tuples.json).
+ARG ARM64_BASE_IMAGE=python:3.12-slim-bookworm@sha256:d193c6f51a7dbd10395d6328de3a7edb0516fb0608ca138036576f574c3e07d2
+# Do not declare ARG TARGETARCH here — an empty declaration shadows BuildKit's
+# automatic platform ARG and breaks `FROM base-${TARGETARCH}`.
+
+FROM ${TORCHBASE_IMAGE} AS base-amd64
+
+FROM ${ARM64_BASE_IMAGE} AS base-arm64
+USER root
+# Mirror Torchbase layout: venv at /opt/torch-venv, non-root uid 1000.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3-venv \
+    && rm -rf /var/lib/apt/lists/* \
+    && python3 -m venv /opt/torch-venv \
+    && groupadd --gid 1000 app \
+    && useradd --uid 1000 --gid 1000 --create-home --home-dir /home/app app
+
+FROM base-${TARGETARCH} AS dependencies
+
+# Re-declare after FROM so RUN layers can branch on arch.
+ARG TARGETARCH
 
 USER root
 
@@ -23,7 +46,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
-    UV_PROJECT_ENVIRONMENT=/opt/torch-venv
+    UV_PROJECT_ENVIRONMENT=/opt/torch-venv \
+    VIRTUAL_ENV=/opt/torch-venv \
+    PATH="/opt/torch-venv/bin:$PATH"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         git \
@@ -37,35 +62,40 @@ WORKDIR /app
 
 # 1) Lightweight runtime deps from the lockfile. Frozen install fails if
 #    uv.lock is out of date relative to pyproject.toml.
+#    amd64 Torchbase already has Torch; arm64 gets Torch in the heavy layer.
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv export --frozen --no-dev --group build --no-emit-project --format requirements.txt --output-file /tmp/runtime-requirements.txt \
     && uv pip install --python /opt/torch-venv/bin/python --require-hashes -r /tmp/runtime-requirements.txt \
-    && python -c "import torch; assert torch.__version__ == '2.5.1+cpu'"
+    && if [ "$TARGETARCH" = "amd64" ]; then \
+         python -c "import torch; assert torch.__version__ == '2.5.1+cpu', torch.__version__"; \
+       fi
 
 RUN apt-get update && apt-get install -y --no-install-recommends build-essential cargo \
     && rm -rf /var/lib/apt/lists/*
 
 # 2) Heavy ML / DSP deps — CPU torch for demucs, hash-locked requirements.
-#    See scripts/heavy-deps-cpu.in for the human spec. Pins/licenses:
+#    See scripts/heavy-deps-cpu.in / heavy-deps-cpu-arm64.in. Pins/licenses:
 #    demucs 4.0.1 (MIT), matchering 2.0.6 (GPL v3), pedalboard 0.9.20 (GPL v3),
 #    pyloudnorm 0.1.1 (MIT), librosa 0.10.2 (ISC), sox 1.4.1 (BSD-3),
-#    torch 2.5.1+cpu, torchaudio 2.5.1+cpu, numpy 2.1.3,
+#    torch/torchaudio 2.5.1(+cpu on amd64), numpy 2.1.3,
 #    soundfile 0.12.1, huggingface-hub 0.34.6.
-COPY requirements-heavy-cpu.txt ./
+COPY requirements-heavy-cpu.txt requirements-heavy-cpu-arm64.txt ./
 # deepfilternet==0.5.6 declares numpy<2.0 (overly conservative; works fine
 # with 2.x). Extract the full numpy block (with hashes) from the requirements
 # file and pass it as --override so uv accepts the constraint conflict.
 # Tensorflow exclusion prevents resolution of basic-pitch's optional dep.
 RUN --mount=type=cache,target=/root/.cache/uv \
-    python3 -c "import re,sys; txt=open('requirements-heavy-cpu.txt').read(); m=re.search(r'(numpy==[\d.]+(?:\s*\\\\\n\s+--hash=sha256:[a-f0-9]+)+)', txt); open('/tmp/np-override.txt','w').write(m.group(1).rstrip(' \\\\\n')+'\ntensorflow ; sys_platform == \"never\"\ntensorflow-cpu ; sys_platform == \"never\"\n') if m else sys.exit('numpy block not found')" && \
+    HEAVY_REQ=requirements-heavy-cpu.txt; \
+    if [ "$TARGETARCH" = "arm64" ]; then HEAVY_REQ=requirements-heavy-cpu-arm64.txt; fi; \
+    python3 -c "import re,sys; txt=open(sys.argv[1]).read(); m=re.search(r'(numpy==[\d.]+(?:\s*\\\\\n\s+--hash=sha256:[a-f0-9]+)+)', txt); open('/tmp/np-override.txt','w').write(m.group(1).rstrip(' \\\\\n')+'\ntensorflow ; sys_platform == \"never\"\ntensorflow-cpu ; sys_platform == \"never\"\n') if m else sys.exit('numpy block not found')" "$HEAVY_REQ" && \
     uv pip install --python /opt/torch-venv/bin/python --no-config \
         --extra-index-url https://download.pytorch.org/whl/cpu \
         --index-strategy unsafe-best-match \
         --require-hashes \
         --override /tmp/np-override.txt \
-        -r requirements-heavy-cpu.txt \
-    && python -c "import torch, torchaudio; assert torch.__version__ == '2.5.1+cpu'; assert torchaudio.__version__ == '2.5.1+cpu'"
+        -r "$HEAVY_REQ" \
+    && python -c "import torch, torchaudio; assert torch.__version__ in ('2.5.1+cpu', '2.5.1'), torch.__version__; assert torchaudio.__version__ in ('2.5.1+cpu', '2.5.1'), torchaudio.__version__"
 
 RUN apt-get purge -y --auto-remove build-essential cargo \
     && rm -rf /root/.cache /tmp/np-override.txt
@@ -79,6 +109,7 @@ LABEL io.modelcontextprotocol.server.name="io.github.psyb0t/audiolla"
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/opt/torch-venv/bin:$PATH" \
+    VIRTUAL_ENV=/opt/torch-venv \
     PYTHONPATH=/app/src \
     TZ=UTC \
     AUDIOLLA_DEVICE=cpu \

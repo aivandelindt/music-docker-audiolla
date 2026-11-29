@@ -15,11 +15,11 @@ audiolla ships as two Docker images built from the same source. This page covers
 | `psyb0t/audiolla:latest` | [Dockerfile](https://github.com/psyb0t/docker-audiolla/blob/main/Dockerfile) | CPU | [engines-cpu.json](https://github.com/psyb0t/docker-audiolla/blob/main/engines-cpu.json), 27 engines |
 | `psyb0t/audiolla:latest-cuda` | [Dockerfile.cuda](https://github.com/psyb0t/docker-audiolla/blob/main/Dockerfile.cuda) | NVIDIA GPU | [engines.json](https://github.com/psyb0t/docker-audiolla/blob/main/engines.json), 35 engines |
 
-Every release is also tagged `vX.Y.Z` and `vX.Y.Z-cuda`, and every build of `main` is tagged `sha-<commit>` and `sha-<commit>-cuda`. Both images are `linux/amd64` only.
+Every release is also tagged `vX.Y.Z` and `vX.Y.Z-cuda`, and every build of `main` is tagged `sha-<commit>` and `sha-<commit>-cuda`. The CPU image is a multi-arch manifest (`linux/amd64` and `linux/arm64`); the CUDA image is `linux/amd64` only. On Apple Silicon, Docker Desktop pulls the native arm64 CPU image (still CPU-only — Metal/MPS is not available inside Linux containers).
 
 The CPU image lacks `htdemucs_ft`, `htdemucs_6s`, `mdx_extra` and the five music and SFX generators; asking it for one gets a 404 for an unknown engine. The [engines](engines.md) page lists what each image has.
 
-Both images start from [Torchbase](https://github.com/psyb0t/torchbase) (Python 3.12, Torch 2.5.1, CPU or CUDA 12.4 wheels), run as the non-root user `1000:1000`, listen on port 8000 and carry a Docker `HEALTHCHECK` that polls `/healthz` every 30 seconds.
+The amd64 CPU and CUDA images start from [Torchbase](https://github.com/psyb0t/torchbase) (Python 3.12, Torch 2.5.1, CPU or CUDA 12.4 wheels). The arm64 CPU image uses the same Python and Torch versions from `python:3.12-slim-bookworm` because Torchbase is amd64-only today. All images run as the non-root user `1000:1000`, listen on port 8000 and carry a Docker `HEALTHCHECK` that polls `/healthz` every 30 seconds.
 
 ## Run
 

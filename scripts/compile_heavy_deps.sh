@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Compile hash-locked requirements files for the heavy ML/DSP stack used by
-# the prod images. CPU and cu124 wheels match the inherited Torchbase stack.
+# the prod images. CPU and cu124 wheels match the inherited Torchbase stack;
+# cpu-arm64 targets linux/aarch64 (Apple Silicon Docker) where Torchbase is
+# amd64-only and aarch64 wheels are versioned as 2.5.1 (no +cpu).
 #
 # Supply-chain gate: HEAVY_EXCLUDE_NEWER pins the maximum upload date for
 # dependency resolution. Bump this manually when intentionally upgrading
@@ -20,6 +22,7 @@ HEAVY_EXCLUDE_NEWER="2026-09-26T00:00:00Z"
 compile_variant() {
 	local variant="$1"
 	local torch_backend="$2"
+	local python_platform="${3:-}"
 	local in_src="${PROJECT_ROOT}/scripts/heavy-deps-${variant}.in"
 	local out_file="${PROJECT_ROOT}/requirements-heavy-${variant}.txt"
 
@@ -30,18 +33,28 @@ compile_variant() {
 	# uv also resolves [tool.uv].exclude-newer from the *output file's*
 	# directory tree.  Write to a /tmp output too, then move into place.
 	local tmp_in tmp_out tmp_override
-	tmp_in="$(mktemp "/tmp/heavy-deps-${variant}-XXXXX.in")"
-	tmp_out="$(mktemp "/tmp/heavy-deps-${variant}-out-XXXXX.txt")"
-	tmp_override="$(mktemp /tmp/heavy-deps-override-XXXXX.txt)"
+	# macOS mktemp requires the X template at the end of the path.
+	tmp_in="$(mktemp "/tmp/heavy-deps-${variant}.XXXXXX")"
+	tmp_out="$(mktemp "/tmp/heavy-deps-${variant}-out.XXXXXX")"
+	tmp_override="$(mktemp /tmp/heavy-deps-override.XXXXXX)"
 	cp "${in_src}" "${tmp_in}"
 	cp "${PROJECT_ROOT}/scripts/heavy-deps-overrides.txt" "${tmp_override}"
+
+	local -a extra_args=()
+	if [[ -f "${out_file}" ]]; then
+		extra_args+=(--constraint "${out_file}")
+	fi
+	if [[ -n "${python_platform}" ]]; then
+		extra_args+=(--python-platform "${python_platform}")
+	fi
+
 	(
 		cd /tmp
 		UV_EXCLUDE_NEWER="${HEAVY_EXCLUDE_NEWER}" uv pip compile \
 			--python-version "${PYTHON_VERSION}" \
 			--generate-hashes \
 			--torch-backend "${torch_backend}" \
-			--constraint "${out_file}" \
+			"${extra_args[@]}" \
 			--override "${tmp_override}" \
 			--output-file "${tmp_out}" \
 			"${tmp_in}"
@@ -52,13 +65,15 @@ compile_variant() {
 
 case "${1:-all}" in
 cpu) compile_variant cpu cpu ;;
+cpu-arm64) compile_variant cpu-arm64 cpu aarch64-manylinux_2_28 ;;
 cuda) compile_variant cuda cu124 ;;
 all)
 	compile_variant cpu cpu
+	compile_variant cpu-arm64 cpu aarch64-manylinux_2_28
 	compile_variant cuda cu124
 	;;
 *)
-	echo 'usage: compile_heavy_deps.sh [cpu|cuda|all]' >&2
+	echo 'usage: compile_heavy_deps.sh [cpu|cpu-arm64|cuda|all]' >&2
 	exit 2
 	;;
 esac
@@ -66,4 +81,5 @@ esac
 echo
 echo "Done. Commit:"
 echo "  ${PROJECT_ROOT}/requirements-heavy-cpu.txt"
+echo "  ${PROJECT_ROOT}/requirements-heavy-cpu-arm64.txt"
 echo "  ${PROJECT_ROOT}/requirements-heavy-cuda.txt"

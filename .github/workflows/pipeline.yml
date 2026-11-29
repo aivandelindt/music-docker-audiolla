@@ -45,7 +45,7 @@ jobs:
     uses: psyb0t/reusable-github-workflows/.github/workflows/docker-image-workflow.yml@master
     with:
       repository_name: psyb0t/audiolla
-      target_platforms: "linux/amd64"
+      target_platforms: "linux/amd64,linux/arm64"
       push_sha_tag: true
       scan_severity: "high"
       cache_mode: "min"
@@ -59,7 +59,7 @@ jobs:
       free_disk_space: true
       build_targets: |
         [
-          {"file": "Dockerfile",      "tag_suffix": "",      "platforms": "linux/amd64"},
+          {"file": "Dockerfile",      "tag_suffix": "",      "platforms": "linux/amd64,linux/arm64"},
           {"file": "Dockerfile.cuda", "tag_suffix": "-cuda", "platforms": "linux/amd64"}
         ]
     secrets:
@@ -81,14 +81,14 @@ jobs:
     uses: psyb0t/reusable-github-workflows/.github/workflows/docker-image-workflow.yml@master
     with:
       repository_name: psyb0t/audiolla
-      target_platforms: "linux/amd64"
+      target_platforms: "linux/amd64,linux/arm64"
       promote_on_tag: true
       create_release: false
       scan_enabled: false
       sync_description: false
       build_targets: |
         [
-          {"file": "Dockerfile",      "tag_suffix": "",      "platforms": "linux/amd64"},
+          {"file": "Dockerfile",      "tag_suffix": "",      "platforms": "linux/amd64,linux/arm64"},
           {"file": "Dockerfile.cuda", "tag_suffix": "-cuda", "platforms": "linux/amd64"}
         ]
     secrets:

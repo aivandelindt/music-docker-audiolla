@@ -48,7 +48,7 @@ client -> MCP slash rewrite -> request log -> bearer auth -> retention lease -> 
 - Framework: FastAPI and uvicorn, pydantic v2, the `mcp` SDK (FastMCP), httpx, mido, mutagen.
 - ML and DSP: Torch 2.5.1 with torchaudio, Demucs, audio-separator (UVR), matchering, pedalboard, librosa, pyloudnorm, pysox, noisereduce, DeepFilterNet, basic-pitch (ONNX), silero-vad, pyannote.audio, transformers and diffusers. System tools: ffmpeg, sox, fluidsynth with FluidR3_GM, chromaprint `fpcalc`.
 - Packaging: hatchling; light dependencies in `uv.lock`, the ML stack in hash-locked `requirements-heavy-cpu.txt` and `requirements-heavy-cuda.txt`.
-- Deploy: `psyb0t/audiolla:<tag>` (CPU, `Dockerfile`) and `psyb0t/audiolla:<tag>-cuda` (`Dockerfile.cuda`), both `linux/amd64`, built on Torchbase images pinned by digest. No compose file ships.
+- Deploy: `psyb0t/audiolla:<tag>` (CPU, `Dockerfile`: `linux/amd64` + `linux/arm64`) and `psyb0t/audiolla:<tag>-cuda` (`Dockerfile.cuda`: `linux/amd64` only). amd64 images build on Torchbase pinned by digest; arm64 CPU bootstraps the same Python/Torch versions from slim-bookworm. No compose file ships.
 - CI: GitHub Actions through `psyb0t/reusable-github-workflows` at `@master`.
 
 ## Layout
@@ -98,13 +98,13 @@ Every tool runs in the dev container (`Dockerfile.dev`, tag `psyb0t/audiolla-dev
 | `make test-retention` | Retention and config tests with a 90% gate on `file_retention`. |
 | `make check` | `lint`, then `test`. |
 | `make generate` | Regenerates `src/audiolla/schema/_generated.py` from `openapi.yaml`. |
-| `make build`, `make build-cuda`, `make build-all` | Builds the images, tagged `local`, `v<version>` and `latest` (`-cuda` suffix). |
+| `make build`, `make build-cuda`, `make build-all` | Builds the images, tagged `local`, `v<version>` and `latest` (`-cuda` suffix). `make build` uses `PLATFORM` (host arch by default: `linux/arm64` on Apple Silicon). |
 | `make run`, `make run-cuda` | Builds and runs the image on `PORT` (default 8000) with `~/.audiolla-data` as `/data`. |
 | `make test-image` | Runs `tests/image_smoke.py` in the built CPU image (`DEVICE=cuda` for the CUDA image). |
 | `make test-integration` | `pytest tests/integration/` on the host; builds the CPU image unless `HARNESS_SKIP_BUILD=1` and spawns one container. |
 | `make pkg-add PKG=...`, `pkg-remove`, `pkg-update`, `pkg-upgrade` | Move `exclude-newer` to UTC midnight seven days ago, then change dependencies through uv. |
 | `make pkg-lock` | `uv lock` at the current cutoff. |
-| `make pkg-compile-heavy` | Recompiles `requirements-heavy-*.txt` (`VARIANT=cpu`, `cuda` or `all`). |
+| `make pkg-compile-heavy` | Recompiles `requirements-heavy-*.txt` (`VARIANT=cpu`, `cpu-arm64`, `cuda` or `all`). |
 | `make docs` | Builds the Docusaurus guides and generated REST reference into `website/build`. |
 | `make version` | Prints `v` plus the `pyproject.toml` version. |
 | `make clean` | Removes local images and build and cache artifacts. |

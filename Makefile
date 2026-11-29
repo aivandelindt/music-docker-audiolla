@@ -7,6 +7,19 @@ TORCHBASE_CPU_IMAGE ?= psyb0t/torchbase:py3.12-torch2.5.1-v0.1.1-cpu@sha256:805f
 TORCHBASE_CUDA_IMAGE ?= psyb0t/torchbase:py3.12-torch2.5.1-v0.1.1-cu124@sha256:11ccac6fafe5c136cbff749f8690ca2a98d0abe84ce6f673df4db2be7a265d63
 VERSION := $(shell awk -F\" '/^version *= *"/ {print $$2; exit}' pyproject.toml)
 
+# Local CPU builds default to the host arch so Apple Silicon gets a native
+# linux/arm64 image (no Rosetta). Override for cross-builds or multi-arch
+# manifests, e.g. PLATFORM=linux/amd64 or PLATFORM=linux/amd64,linux/arm64
+# (multi-arch needs a registry push; --load only supports one platform).
+UNAME_M := $(shell uname -m)
+ifeq ($(UNAME_M),arm64)
+PLATFORM ?= linux/arm64
+else ifeq ($(UNAME_M),aarch64)
+PLATFORM ?= linux/arm64
+else
+PLATFORM ?= linux/amd64
+endif
+
 PYPROJECT := pyproject.toml
 BUMP_HOST := bash scripts/bump_exclude_newer.sh $(PYPROJECT)
 
@@ -84,23 +97,33 @@ pkg-update: dev-image ## Upgrade ONE package (usage: make pkg-update PKG=name)
 	$(DEV_RUN) uv lock --upgrade-package $(PKG)
 
 # Heavy ML/DSP stack used by the prod images is NOT part of the uv.lock
-# resolution (different torch flavor per variant, fetched from the pytorch
-# index). It lives in scripts/heavy-deps-{cpu,cuda}.in and is compiled to
-# hash-locked requirements-heavy-{cpu,cuda}.txt — both committed and
+# resolution (different torch flavor per variant/arch, fetched from the
+# pytorch index). It lives in scripts/heavy-deps-{cpu,cpu-arm64,cuda}.in
+# and is compiled to hash-locked requirements-heavy-*.txt — committed and
 # consumed by Dockerfile / Dockerfile.cuda via `uv pip install
 # --require-hashes`. Re-run this after editing the .in files.
-pkg-compile-heavy: dev-image ## Re-compile heavy locks preserving versions (VARIANT=cpu/cuda/all)
+pkg-compile-heavy: dev-image ## Re-compile heavy locks (VARIANT=cpu/cpu-arm64/cuda/all)
 	$(DEV_RUN) bash scripts/compile_heavy_deps.sh $(or $(VARIANT),all)
 
 # -----------------------------------------------------------------------------
 # Production image builds.
 # -----------------------------------------------------------------------------
 
-build: ## Build the CPU production image
-	docker build --build-arg TORCHBASE_IMAGE=$(TORCHBASE_CPU_IMAGE) -f Dockerfile -t $(CPU_IMAGE) -t psyb0t/audiolla:v$(VERSION) -t psyb0t/audiolla:latest .
+# Prefer buildx when the CLI plugin is present (required for --platform on
+# Docker 23+); fall back to plain docker build for older setups.
+DOCKER_BUILD ?= $(shell docker buildx version >/dev/null 2>&1 && echo "docker buildx build --load" || echo "DOCKER_BUILDKIT=1 docker build")
 
-build-cuda: ## Build the CUDA production image
-	docker build --build-arg TORCHBASE_IMAGE=$(TORCHBASE_CUDA_IMAGE) -f Dockerfile.cuda -t $(CUDA_IMAGE) -t psyb0t/audiolla:v$(VERSION)-cuda -t psyb0t/audiolla:latest-cuda .
+build: ## Build the CPU production image (PLATFORM=linux/arm64 on Apple Silicon)
+	$(DOCKER_BUILD) --platform $(PLATFORM) \
+		--build-arg TORCHBASE_IMAGE=$(TORCHBASE_CPU_IMAGE) \
+		-f Dockerfile \
+		-t $(CPU_IMAGE) -t psyb0t/audiolla:v$(VERSION) -t psyb0t/audiolla:latest .
+
+build-cuda: ## Build the CUDA production image (linux/amd64 only)
+	$(DOCKER_BUILD) --platform linux/amd64 \
+		--build-arg TORCHBASE_IMAGE=$(TORCHBASE_CUDA_IMAGE) \
+		-f Dockerfile.cuda \
+		-t $(CUDA_IMAGE) -t psyb0t/audiolla:v$(VERSION)-cuda -t psyb0t/audiolla:latest-cuda .
 
 build-all: build build-cuda ## Build both production images
 

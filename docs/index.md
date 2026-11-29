@@ -63,7 +63,7 @@ docker run --rm -it --gpus all \
 | `psyb0t/audiolla:latest`, `psyb0t/audiolla:vX.Y.Z` | CPU | 27 |
 | `psyb0t/audiolla:latest-cuda`, `psyb0t/audiolla:vX.Y.Z-cuda` | NVIDIA GPU (CUDA 12.4 build of Torch) | 35 |
 
-Both are `linux/amd64`. The CUDA image adds the larger Demucs variants and the five generators; the [engines](engines.md) page has the full list.
+The CPU image is `linux/amd64` and `linux/arm64`; the CUDA image is `linux/amd64` only. The CUDA image adds the larger Demucs variants and the five generators; the [engines](engines.md) page has the full list.
 
 ## License
 
