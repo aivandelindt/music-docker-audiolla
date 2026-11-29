@@ -147,6 +147,7 @@ from .schema import (
     AudioConcatRequest,
     AudioConvReverbRequest,
     AudioConvertRequest,
+    AudioCrateDigRequest,
     AudioDeessRequest,
     AudioDiarizeRequest,
     AudioDjPrepRequest,
@@ -690,6 +691,7 @@ _CATALOG_GROUPS: list[tuple[str, str, list[tuple[str, str, str]]]] = [
         ("POST", "/v1/audio/separate", "Demucs/MDX/BS-Roformer stem separation"),
         ("POST", "/v1/audio/separate/hpss", "Harmonic/percussive split via librosa HPSS"),
         ("POST", "/v1/audio/remix", "Separate + per-stem gain/mute + bounce"),
+        ("POST", "/v1/audio/crate-dig", "Studio 3-stage crate-digging stem cascade"),
     ]),
     ("restoration", "Removing artefacts: reverb, echo, noise, clipping, hum", [
         ("POST", "/v1/audio/restore/{engine}", "UVR de-reverb / de-echo / de-noise"),
@@ -1362,6 +1364,115 @@ async def separate(req: AudioSeparateRequest) -> Response:
         job_ext=job_ext,
         endpoint="/v1/audio/separate",
         output_path=output_path,
+        output_url=output_url,
+        extra_json=extra_json,
+        async_job=async_job,
+        webhook_url=webhook_url,
+    )
+
+
+
+@app.post("/v1/audio/crate-dig")
+async def audio_crate_dig(req: AudioCrateDigRequest) -> Response:
+    """Studio 3-stage crate-digging cascade (Vocalsplitter → Drumsplitter →
+    DrumSep + de-bleed). Writes a ZIP (preferred for jobs / output_url) or
+    a staging folder tree when ``output_path`` is a directory prefix.
+    """
+    from pathlib import Path as _Path
+
+    from .cascade import (  # noqa: PLC0415
+        STAGE1_SLUGS,
+        bundle_to_zip_bytes,
+        run_crate_dig,
+        write_bundle_to_staging,
+    )
+    from .ensemble import MissingEngineError  # noqa: PLC0415
+
+    validate_input_xor(req.file_path, req.file_url)
+    validate_output_xor(req.output_path, req.output_url, async_job=req.async_job)
+
+    file_path = req.file_path
+    file_url = url_to_str(req.file_url)
+    output_path = req.output_path
+    output_url = url_to_str(req.output_url)
+    async_job = req.async_job
+    webhook_url = url_to_str(req.webhook_url)
+    folder_name = req.folder_name
+    include_intermediates = bool(req.include_intermediates)
+
+    raw, filename = await resolve_input(
+        file=None, file_path=file_path, file_url=file_url
+    )
+
+    out = (output_path or "").strip()
+    folder_mode = (
+        not async_job
+        and not output_url
+        and bool(out)
+        and not out.lower().endswith(".zip")
+    )
+
+    if folder_mode:
+        try:
+            await _evict_siblings(STAGE1_SLUGS[0])
+            bundle = await run_crate_dig(
+                ENGINES,
+                raw,
+                filename,
+                folder_name=folder_name,
+                include_intermediates=include_intermediates,
+            )
+            written = write_bundle_to_staging(bundle, out)
+        except MissingEngineError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except AudioConversionError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except files_mod.FilePathError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return JSONResponse(
+            {
+                "artifacts": [
+                    {"name": a.name, "path": a.path} for a in written.artifacts
+                ],
+                "bundle_path": written.bundle_path,
+                "bundle_zip": written.bundle_zip,
+                "folder_name": written.folder_name,
+            }
+        )
+
+    extra_json: dict[str, Any] = {
+        "folder_name": folder_name,
+        "include_intermediates": include_intermediates,
+    }
+
+    async def _produce() -> bytes:
+        await _evict_siblings(STAGE1_SLUGS[0])
+        try:
+            bundle = await run_crate_dig(
+                ENGINES,
+                raw,
+                filename,
+                folder_name=folder_name,
+                include_intermediates=include_intermediates,
+            )
+        except MissingEngineError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        extra_json["artifacts"] = [
+            {"name": a.name, "path": a.path} for a in bundle.artifacts
+        ]
+        extra_json["folder_name"] = bundle.folder_name
+        extra_json["bundle_zip"] = True
+        return bundle_to_zip_bytes(bundle)
+
+    zip_filename = _Path(out).name if out.lower().endswith(".zip") else "crate-dig.zip"
+    eff_output_path = output_path if (not out or out.lower().endswith(".zip")) else None
+    return await _run_with_optional_job(
+        _produce,
+        media_type="application/zip",
+        filename=zip_filename,
+        job_ext="zip",
+        endpoint="/v1/audio/crate-dig",
+        output_path=eff_output_path,
         output_url=output_url,
         extra_json=extra_json,
         async_job=async_job,
