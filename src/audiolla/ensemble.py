@@ -150,10 +150,15 @@ def average_stem_dicts(
 
     stems = required_stems
     if stems is None:
-        keys: set[str] = set()
-        for m in normalized:
-            keys |= set(m)
+        # Intersection: ensemble members often expose different optional
+        # stems (e.g. Ride/Crash). Only average stems every member has.
+        key_iter = iter(normalized)
+        keys = set(next(key_iter))
+        for m in key_iter:
+            keys &= set(m)
         stems = sorted(keys)
+        if not stems:
+            raise ValueError("ensemble members share no common stems")
 
     out: dict[str, bytes] = {}
     for stem in stems:
