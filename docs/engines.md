@@ -33,6 +33,16 @@ The registry file decides which engines exist: the CPU image reads [engines-cpu.
 | `uvr-denoise` | yes | UVR MelBand Roformer de-noise. |
 | `uvr-karaoke` | yes | UVR MelBand Roformer karaoke split, stems `Vocals` and `Instrumental`, used through `/v1/audio/separate`. |
 | `uvr-vocal-bsr` | yes | UVR BS-Roformer vocal and instrumental split, used through `/v1/audio/separate`. |
+| `uvr-bs-roformer-viperx-1297` | yes | BS-Roformer-Viperx-1297 (same weights as `uvr-vocal-bsr`). Crate-dig Stage 1. |
+| `uvr-mb-roformer-inst-v1-e` | yes | MelBand Roformer Inst V1 E (unwa). Crate-dig Stage 1. |
+| `uvr-mb-roformer-inst-v2` | yes | MelBand Roformer Inst V2 (unwa). Crate-dig Stage 1. |
+| `uvr-mb-roformer-instvoc-duality-v2` | yes | MelBand InstVoc Duality V2 (`melband_roformer_instvox_duality_v2.ckpt`). Crate-dig Stage 1. |
+| `uvr-scnet-xl-zfturbo` | yes | SCNet-XL ZFTurbo. Crate-dig Stage 2 (slow on CPU). |
+| `uvr-scnet-large-starrytong` | yes | SCNet Large starrytong. Crate-dig Stage 2 (slow on CPU). |
+| `uvr-scnet-large` | yes | SCNet Large ZFTurbo. Crate-dig Stage 2 (slow on CPU). |
+| `uvr-drumsep-bs-roformer-5s` | yes | DrumSep BS-Roformer 5S (`drumsep_1.3.ckpt`). Crate-dig Stage 3; may need manual place in `UVR_MODELS_DIR`. |
+| `uvr-drumsep-ht-roformer-6s` | yes | DrumSep HT-Roformer 6S. Crate-dig Stage 3; may need manual place in `UVR_MODELS_DIR`. |
+| `uvr-drumsep-aufr33-jarredou` | yes | MDX23C DrumSep aufr33/jarredou. Crate-dig Stage 3. |
 | `basic-pitch` | yes | Spotify basic-pitch polyphonic audio to MIDI (ONNX). |
 | `deepfilter` | yes | DeepFilterNet DF3 speech and vocal enhancement. |
 | `chord-detect` | yes | Key estimation and chord segmentation from chroma. |
@@ -81,6 +91,7 @@ An endpoint whose engine is not enabled answers 404 with `<slug> engine not conf
 | Endpoint | Engine |
 | --- | --- |
 | `/v1/audio/separate`, `/v1/audio/remix` | the `engine` field: a Demucs or separation-capable UVR slug |
+| `/v1/audio/crate-dig`, preset `crate-digging` | Stage 1–3 UVR/Demucs ensemble slugs (see list above); Stage 2 also needs `htdemucs_ft` (CUDA image) |
 | `/v1/audio/master` | `matchering` (reference mode) or `pedalboard-chain` (chain mode) |
 | `/v1/audio/analyze`, `/v1/audio/loudness`, `/v1/audio/normalize`, `/v1/audio/beats`, `/v1/audio/onsets`, `/v1/audio/melody`, `/v1/audio/segments`, `/v1/audio/beat-slice`, `/v1/audio/pitch-correct`, `/v1/audio/loop-point`, `/v1/audio/thumbnail` | `librosa-analyze` |
 | `/v1/audio/bpm-match` | `librosa-analyze` and `stretch` |
